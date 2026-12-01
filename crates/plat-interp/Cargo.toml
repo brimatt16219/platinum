@@ -1,0 +1,15 @@
+[package]
+name = "plat-interp"
+description = "Tree-walking interpreter for Platinum: the reference semantics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+plat-syntax.workspace = true
+num-bigint.workspace = true
+rust_decimal.workspace = true
+
+[dev-dependencies]
+plat-diag.workspace = true

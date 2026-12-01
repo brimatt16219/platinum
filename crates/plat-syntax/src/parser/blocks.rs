@@ -38,6 +38,8 @@
 //!
 //! the `(` hides the newline, but a list element cannot start with `let`.
 
+use std::rc::Rc;
+
 use plat_diag::{Diagnostic, Span, codes};
 
 use super::{Arrow, Brace, Ctx, PResult, Parser, closes, opens};
@@ -569,7 +571,7 @@ impl Parser<'_> {
         let block = self.parse_block()?;
         let span = block.span;
         let body = Box::new(Expr::new(ExprKind::Block(block), span));
-        Ok(ExprKind::Lambda(Lambda { params, ret, body }))
+        Ok(ExprKind::Lambda(Rc::new(Lambda { params, ret, body })))
     }
 }
 

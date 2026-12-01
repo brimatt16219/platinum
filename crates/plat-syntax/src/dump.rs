@@ -35,9 +35,9 @@ pub(crate) fn show_fields(fields: &[VariantField]) -> String {
 }
 
 pub(crate) fn show_type(ty: &Type) -> String {
-    let needs = |caps: &[Ident]| list(caps, |c| c.name.clone());
+    let needs = |caps: &[Ident]| list(caps, |c| c.name.to_string());
     match &ty.kind {
-        TypeKind::Named { name, args } if args.is_empty() => name.name.clone(),
+        TypeKind::Named { name, args } if args.is_empty() => name.name.to_string(),
         TypeKind::Named { name, args } => format!("{}[{}]", name.name, list(args, show_type)),
         TypeKind::Tag { name, fields } => format!("{}({})", name.name, show_fields(fields)),
         TypeKind::Unit => "()".into(),
@@ -86,7 +86,7 @@ pub(crate) fn show_literal(literal: &Literal) -> String {
 pub(crate) fn show_pattern(pattern: &Pattern) -> String {
     match &pattern.kind {
         PatternKind::Wildcard => "_".into(),
-        PatternKind::Binding(name) => name.name.clone(),
+        PatternKind::Binding(name) => name.name.to_string(),
         PatternKind::Literal(l) => show_literal(l),
         PatternKind::Range {
             low,
@@ -96,7 +96,7 @@ pub(crate) fn show_pattern(pattern: &Pattern) -> String {
             let op = if *inclusive { "..=" } else { ".." };
             format!("({op} {} {})", show_literal(low), show_literal(high))
         }
-        PatternKind::Constructor { name, args } if args.is_empty() => name.name.clone(),
+        PatternKind::Constructor { name, args } if args.is_empty() => name.name.to_string(),
         PatternKind::Constructor { name, args } => {
             format!("({} {})", name.name, list(args, show_pattern))
         }
@@ -107,7 +107,7 @@ pub(crate) fn show_pattern(pattern: &Pattern) -> String {
         } => {
             let fields = list(fields, |f| match &f.pattern {
                 Some(p) => format!("{}:{}", f.name.name, show_pattern(p)),
-                None => f.name.name.clone(),
+                None => f.name.name.to_string(),
             });
             let rest = if *ignore_rest { " .." } else { "" };
             format!("{}{{{fields}{rest}}}", name.name)
@@ -131,7 +131,7 @@ pub(crate) fn show_args(args: &[Arg]) -> String {
     })
 }
 
-pub(crate) fn call(head: String, args: &[Arg], block: &Option<BlockArg>) -> String {
+pub(crate) fn call(head: String, args: &[Arg], block: &Option<std::rc::Rc<BlockArg>>) -> String {
     let block = block
         .as_ref()
         .map_or(String::new(), |b| format!(" {}", show_block_arg(b)));
@@ -151,7 +151,7 @@ pub(crate) fn show_expr(e: &Expr) -> String {
             });
             format!("(str {parts})")
         }
-        ExprKind::Name(n) | ExprKind::UpperName(n) => n.clone(),
+        ExprKind::Name(n) | ExprKind::UpperName(n) => n.to_string(),
         ExprKind::SelfValue => "self".into(),
         ExprKind::ResultValue => "result".into(),
         ExprKind::Unary { op, operand } => format!("({} {})", op.symbol(), show_expr(operand)),
@@ -192,7 +192,7 @@ pub(crate) fn show_expr(e: &Expr) -> String {
                 .map_or(String::new(), |u| format!("..{} ", show_expr(u)));
             let fields = list(fields, |f| match &f.value {
                 Some(v) => format!("{}:{}", f.name.name, show_expr(v)),
-                None => f.name.name.clone(),
+                None => f.name.name.to_string(),
             });
             format!("{}{{{update}{fields}}}", name.name)
         }
@@ -268,7 +268,7 @@ pub(crate) fn show_arm(arm: &Arm) -> String {
 pub(crate) fn show_place(p: &Place) -> String {
     p.path
         .iter()
-        .fold(p.root.name.clone(), |shown, step| match step {
+        .fold(p.root.name.to_string(), |shown, step| match step {
             PlaceStep::Field(f) => format!("{shown}.{}", f.name),
             PlaceStep::Index(i) => format!("{shown}[{}]", show_expr(i)),
         })
@@ -345,7 +345,7 @@ pub(crate) fn show_generics(generics: &[Generic]) -> String {
     let shown = list(generics, |g| {
         let bounds: Vec<&str> = g.bounds.iter().map(|b| b.name.as_str()).collect();
         match bounds.as_slice() {
-            [] => g.name.name.clone(),
+            [] => g.name.name.to_string(),
             _ => format!("{}:{}", g.name.name, bounds.join("+")),
         }
     });
@@ -365,7 +365,7 @@ pub(crate) fn show_fn(f: &FnDecl) -> String {
         .clauses
         .iter()
         .map(|c| match &c.kind {
-            ClauseKind::Needs(caps) => format!(" needs {}", list(caps, |c| c.name.clone())),
+            ClauseKind::Needs(caps) => format!(" needs {}", list(caps, |c| c.name.to_string())),
             ClauseKind::Requires(e) => format!(" requires {}", show_expr(e)),
             ClauseKind::Ensures(e) => format!(" ensures {}", show_expr(e)),
         })
@@ -385,7 +385,7 @@ pub(crate) fn show_docs(docs: usize, attributes: &[Attribute]) -> String {
     };
     for a in attributes {
         let args = list(&a.args, |arg| match arg {
-            AttrArg::Name(n) => n.name.clone(),
+            AttrArg::Name(n) => n.name.to_string(),
             AttrArg::Literal(l, _) => show_literal(l),
         });
         out.push_str(&format!("@{}({args}) ", a.name.name));
@@ -415,7 +415,7 @@ pub(crate) fn show_item(item: &Item) -> String {
                 .alias
                 .as_ref()
                 .map_or(String::new(), |a| format!(" as {}", a.name));
-            let names = list(&i.names, |n| n.name.clone());
+            let names = list(&i.names, |n| n.name.to_string());
             format!("import {}{alias} {{{names}}}", path.join("."))
         }
         ItemKind::Fn(f) => show_fn(f),
@@ -427,7 +427,7 @@ pub(crate) fn show_item(item: &Item) -> String {
                 }
                 TypeBody::Variants(variants) => {
                     let variants = list(variants, |v| match v.fields.as_slice() {
-                        [] => v.name.name.clone(),
+                        [] => v.name.name.to_string(),
                         fields => format!("{}({})", v.name.name, show_fields(fields)),
                     });
                     format!("variants {variants}")
@@ -481,6 +481,6 @@ pub(crate) fn show_item(item: &Item) -> String {
 fn show_lambda_params(params: &[LambdaParam]) -> String {
     list(params, |p| match &p.ty {
         Some(ty) => format!("{}:{}", p.name.name, show_type(ty)),
-        None => p.name.name.clone(),
+        None => p.name.name.to_string(),
     })
 }

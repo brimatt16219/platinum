@@ -219,6 +219,17 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Alternatives:** let the width alone decide (joins what the author split); always split clauses.
 **Why:** 1 keeps the author's sense of what belongs together, and still leaves one style for agents to produce. 7 means a formatter bug can be annoying but not harmful.
 
+## D-35: Runtime values in the interpreter
+**Status:** proposed (M1 step 9).
+**Choice:**
+1. Names in the AST are shared strings, and functions, lambdas, and trailing blocks are behind an `Rc`, so that values can hold their own code. Amends D-25 in those places only.
+2. Comparing values of different types is an error while running (there are no implicit conversions), and so is comparing functions. The type checker takes this over in M2. Lists and tuples are ordered by their first difference. Records and variants have no order until `derive(Ord)` exists.
+3. `"#{x}"` and `puts` show a string as its text, and a number without its suffix. Anything inside a list, tuple, record, or variant appears in Platinum syntax: `["a", "b"]`, `[1.0f]`. Until traits are checked (M2), every value can be shown.
+4. A name may be declared again in the same scope (`let x = f(x)`), and the new variable hides the old one.
+5. Dropping, comparing, and showing a value never recurse, so a linked list of a million cells is fine.
+**Alternatives:** for 3, show nested strings without quotes, which makes `["a, b"]` and `["a", "b"]` look the same. For 4, forbid it, as Java and C# do.
+**Why:** 3 is unambiguous. 4 suits a language of immutable values, where naming each step is common.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.

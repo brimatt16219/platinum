@@ -25,6 +25,8 @@
 //! known only at the `|`. As with assignments, the parser reads the general
 //! form first (a type), and then reinterprets it (DECISIONS D-29).
 
+use std::rc::Rc;
+
 use plat_diag::{Diagnostic, Span, codes};
 
 use super::{Brace, Ctx, PResult, Parser, closes, opens, starts_item};
@@ -121,7 +123,7 @@ impl Parser<'_> {
                 self.expect_item_end()?;
                 Ok(ItemKind::Import(import))
             }
-            Kw(K::Fn) => Ok(ItemKind::Fn(self.parse_fn(Body::Required)?)),
+            Kw(K::Fn) => Ok(ItemKind::Fn(Rc::new(self.parse_fn(Body::Required)?))),
             Kw(K::Type | K::Opaque) => {
                 let decl = self.parse_type_decl()?;
                 self.expect_item_end()?;
@@ -529,7 +531,7 @@ impl Parser<'_> {
             return Ok(None);
         }
         let is_pub = body == Body::Required && self.eat_keyword(Keyword::Pub);
-        let decl = self.parse_fn(body)?;
+        let decl = Rc::new(self.parse_fn(body)?);
         Ok(Some(Method {
             docs,
             attributes,

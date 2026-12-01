@@ -373,6 +373,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "plat-interp"
+version = "0.0.1"
+dependencies = [
+ "num-bigint",
+ "plat-diag",
+ "plat-syntax",
+ "rust_decimal",
+]
+
+[[package]]
 name = "plat-syntax"
 version = "0.0.1"
 dependencies = [

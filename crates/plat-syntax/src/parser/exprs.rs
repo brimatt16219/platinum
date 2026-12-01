@@ -43,6 +43,8 @@
 //! The loop makes `1 + 1 + ...` without recursion, yet the tree gets one level
 //! deeper each time, because the old `lhs` moves down. `deepen` counts that.
 
+use std::rc::Rc;
+
 use plat_diag::{Diagnostic, Span, codes};
 
 use super::{Arrow, Brace, Ctx, PResult, Parser, literals};
@@ -125,7 +127,7 @@ fn takes_block(expr: &Expr) -> bool {
 
 /// `xs.each` with a block is the method call `xs.each() { ... }`.
 fn attach_block(expr: Expr, arg: BlockArg) -> ExprKind {
-    let block = Some(arg);
+    let block = Some(Rc::new(arg));
     match expr.kind {
         ExprKind::Call { callee, args, .. } => ExprKind::Call {
             callee,
@@ -351,7 +353,7 @@ impl Parser<'_> {
             T::StrStart { quote } => self.parse_interpolated(quote)?,
             T::LowerIdent => {
                 let token = self.bump();
-                ExprKind::Name(self.text(token.span).to_string())
+                ExprKind::Name(self.text(token.span).into())
             }
             T::UpperIdent => {
                 let name = self.expect_upper("a name")?;
@@ -500,11 +502,11 @@ impl Parser<'_> {
     fn parse_lambda(&mut self) -> PResult<ExprKind> {
         let params = self.parse_bar_params()?;
         let body = Box::new(self.parse_expr()?);
-        Ok(ExprKind::Lambda(Lambda {
+        Ok(ExprKind::Lambda(Rc::new(Lambda {
             params,
             ret: None,
             body,
-        }))
+        })))
     }
 
     /// Parameters between bars. A type here is a single base type: in

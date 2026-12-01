@@ -50,7 +50,7 @@ impl Parser<'_> {
             LowerIdent => {
                 let token = self.bump();
                 match self.ident(token) {
-                    name if name.name == "_" => PatternKind::Wildcard,
+                    name if &*name.name == "_" => PatternKind::Wildcard,
                     name => PatternKind::Binding(name),
                 }
             }

@@ -1156,7 +1156,7 @@ impl<'src> Formatter<'src> {
                     rest.extend([Doc::text("["), index, Doc::text("]")]);
                 }
                 ExprKind::Call { args, block, .. } => {
-                    rest.push(self.call(args, block.as_ref(), inner_end));
+                    rest.push(self.call(args, block.as_deref(), inner_end));
                 }
                 ExprKind::MethodCall {
                     name, args, block, ..
@@ -1164,7 +1164,7 @@ impl<'src> Formatter<'src> {
                     calls += 1;
                     force |= self.has_newline(inner_end, name.span.start);
                     rest.extend([Doc::SoftLine, Doc::text(format!(".{}", name.name))]);
-                    rest.push(self.call(args, block.as_ref(), name.span.end));
+                    rest.push(self.call(args, block.as_deref(), name.span.end));
                 }
                 _ => {}
             }
@@ -1376,7 +1376,7 @@ impl<'src> Formatter<'src> {
         };
         match &p.kind {
             PatternKind::Wildcard => "_".into(),
-            PatternKind::Binding(name) => name.name.clone(),
+            PatternKind::Binding(name) => name.name.to_string(),
             PatternKind::Literal(Literal::Unit) => "()".into(),
             // `-1` and `1..2` are several tokens, without spaces between.
             PatternKind::Literal(_) | PatternKind::Range { .. } => {
@@ -1384,7 +1384,7 @@ impl<'src> Formatter<'src> {
                 let tokens = tokens.take_while(|t| t.span.start < p.span.end);
                 tokens.map(|t| self.text(t.span)).collect()
             }
-            PatternKind::Constructor { name, args } if args.is_empty() => name.name.clone(),
+            PatternKind::Constructor { name, args } if args.is_empty() => name.name.to_string(),
             PatternKind::Constructor { name, args } => format!("{}({})", name.name, list(args)),
             PatternKind::Record {
                 name,
@@ -1393,7 +1393,7 @@ impl<'src> Formatter<'src> {
             } => {
                 let fields = fields.iter().map(|f| match &f.pattern {
                     Some(p) => format!("{}: {}", f.name.name, self.pattern(p)),
-                    None => f.name.name.clone(),
+                    None => f.name.name.to_string(),
                 });
                 let mut fields: Vec<String> = fields.collect();
                 if *ignore_rest {

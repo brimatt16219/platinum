@@ -36,6 +36,9 @@
 //! - **Literals hold values; spans hold spelling.** `0xFF` is stored as 255.
 //!   The formatter copies the original text through the span.
 //! - **Contracts are parsed but not checked** until M3 and M4.
+//! - **Code that becomes a value is shared.** Functions, lambdas, and trailing
+//!   blocks are behind an `Rc`, so that a closure can keep its own code alive
+//!   (DECISIONS D-35).
 //!
 //! ## Depth
 //!
@@ -44,21 +47,63 @@
 //! it in a loop, so the parser must limit tree depth, not only its own
 //! recursion. Otherwise a generated file could overflow the stack.
 
+use std::fmt;
+use std::ops::Deref;
+use std::rc::Rc;
+
 use num_bigint::BigInt;
 use plat_diag::Span;
 use rust_decimal::Decimal;
 
 use crate::token::IntSuffix;
 
+/// The text of a name. Copying it only increments a counter, which matters
+/// because the interpreter copies names all the time.
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Name(Rc<str>);
+
+impl Name {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<&str> for Name {
+    fn from(text: &str) -> Name {
+        Name(text.into())
+    }
+}
+
+/// Lets a `Name` be used wherever a `&str` is expected.
+impl Deref for Name {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for Name {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl fmt::Debug for Name {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.0, f)
+    }
+}
+
 /// A name as written, including any `?` or `!` suffix.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ident {
-    pub name: String,
+    pub name: Name,
     pub span: Span,
 }
 
 impl Ident {
-    pub fn new(name: impl Into<String>, span: Span) -> Ident {
+    pub fn new(name: impl Into<Name>, span: Span) -> Ident {
         Ident {
             name: name.into(),
             span,
@@ -89,7 +134,7 @@ pub struct Item {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ItemKind {
     Import(Import),
-    Fn(FnDecl),
+    Fn(Rc<FnDecl>),
     Type(TypeDecl),
     Trait(TraitDecl),
     Impl(ImplDecl),
@@ -230,7 +275,7 @@ pub struct Method {
     pub attributes: Vec<Attribute>,
     /// Only inside an `impl`.
     pub is_pub: bool,
-    pub decl: FnDecl,
+    pub decl: Rc<FnDecl>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -396,9 +441,9 @@ pub enum ExprKind {
     /// A string with interpolations.
     Interpolated(Vec<StrPart>),
     /// `total`, `empty?`
-    Name(String),
+    Name(Name),
     /// `USD`, `Some`, `Gateway`: a constructor, tag, type, or capability.
-    UpperName(String),
+    UpperName(Name),
     SelfValue,
     /// `result`, inside `ensures`.
     ResultValue,
@@ -437,14 +482,14 @@ pub enum ExprKind {
     Call {
         callee: Box<Expr>,
         args: Vec<Arg>,
-        block: Option<BlockArg>,
+        block: Option<Rc<BlockArg>>,
     },
     /// `x.f(a) { |x| ... }`
     MethodCall {
         receiver: Box<Expr>,
         name: Ident,
         args: Vec<Arg>,
-        block: Option<BlockArg>,
+        block: Option<Rc<BlockArg>>,
     },
 
     // Construction.
@@ -456,7 +501,7 @@ pub enum ExprKind {
         update: Option<Box<Expr>>,
         fields: Vec<FieldInit>,
     },
-    Lambda(Lambda),
+    Lambda(Rc<Lambda>),
 
     // Control flow.
     Block(Block),
