@@ -7,9 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+plat-diag.workspace = true
 plat-syntax.workspace = true
 num-bigint.workspace = true
 rust_decimal.workspace = true
-
-[dev-dependencies]
-plat-diag.workspace = true

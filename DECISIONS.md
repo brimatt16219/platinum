@@ -230,6 +230,32 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Alternatives:** for 3, show nested strings without quotes, which makes `["a, b"]` and `["a", "b"]` look the same. For 4, forbid it, as Java and C# do.
 **Why:** 3 is unambiguous. 4 suits a language of immutable values, where naming each step is common.
 
+## D-36: Evaluation details
+**Status:** proposed (M1 step 10).
+**Choice:**
+1. Mistakes that M2 will find before running have PT1xxx codes already when M1 finds them while running.
+2. Operands, arguments, and elements are evaluated from left to right. In an assignment: the indexes in the place, then the value, and only then the variable is read and changed.
+3. An `if` without `else` has the value `()`.
+4. `Decimal` arithmetic is exact or fails: too many digits are `PT4004`, and a quotient without an exact form is `PT1210`. Sums and products keep their digits (`1.50 + 1.50` is `3.00`), and a quotient has as few as possible (`10.00 / 4` is `2.5`).
+5. A constant is computed when it is first needed, so declarations can be in any order.
+6. A range is of `Int`. A `for` loop visits its list as it was when the loop began.
+7. At most 40,000 evaluations may be nested (`PT4006`), which allows several thousand ordinary calls. The interpreter runs on a thread that reserves 1 GB of stack, since an evaluation takes up to 11 KB in a debug build.
+**Alternatives:** for 4, round to 28 digits as the library does, which is silent damage. For 7, an evaluator with its own stack, which is what the VM (M6) will be.
+
+## D-37: A line that starts with `-` and no space
+**Status:** proposed (M1 step 10). Not implemented. Would amend D-17.
+**Problem:** D-17 lets a line that starts with a binary operator continue the previous one, and `-` is one. So this is a subtraction, and fails with a confusing message:
+
+```platinum
+if n > 0 { return n }
+-1
+```
+
+It happened in this project's own tests.
+**Choice:** at the start of a line, `-` directly followed by its operand starts a new statement (`-1`, `-x`), and `-` followed by a space continues the previous one (`- tax`). The formatter already writes them that way.
+**Alternatives:** keep D-17, which is simpler but surprising here. Swift uses spacing in the same way, for all operators.
+**Consequence:** code that continues a line with `-x` would change meaning silently. The formatter never writes that.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.

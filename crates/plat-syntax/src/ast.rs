@@ -47,6 +47,7 @@
 //! it in a loop, so the parser must limit tree depth, not only its own
 //! recursion. Otherwise a generated file could overflow the stack.
 
+use std::borrow::Borrow;
 use std::fmt;
 use std::ops::Deref;
 use std::rc::Rc;
@@ -79,6 +80,13 @@ impl Deref for Name {
     type Target = str;
 
     fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Lets a map with `Name` keys be searched with a `&str`.
+impl Borrow<str> for Name {
+    fn borrow(&self) -> &str {
         &self.0
     }
 }

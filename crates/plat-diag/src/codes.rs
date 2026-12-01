@@ -163,6 +163,31 @@ pub const CHAINED_OPERATOR: Code = Code(107);
 pub const INVALID_ASSIGNMENT_TARGET: Code = Code(108);
 pub const IMPLICATION_OUTSIDE_CONTRACT: Code = Code(110);
 
+// ---------------------------------------------------------------------------
+// Names, types, traits, patterns, numbers, mutation: PT1000-PT1999
+//
+// Until M2 these are found while running. The codes stay the same.
+// ---------------------------------------------------------------------------
+
+pub const UNKNOWN_NAME: Code = Code(1001);
+pub const WRONG_ARGUMENTS: Code = Code(1002);
+pub const TYPE_MISMATCH: Code = Code(1003);
+pub const CYCLIC_CONSTANT: Code = Code(1004);
+pub const JUMP_OUTSIDE_LOOP: Code = Code(1005);
+pub const INEXACT_DIVISION: Code = Code(1210);
+pub const ASSIGN_TO_LET: Code = Code(1503);
+
+// ---------------------------------------------------------------------------
+// Runtime: PT4000-PT4999
+// ---------------------------------------------------------------------------
+
+pub const NOT_SUPPORTED_YET: Code = Code(4000);
+pub const ASSERTION_FAILED: Code = Code(4002);
+pub const DIVISION_BY_ZERO: Code = Code(4003);
+pub const NUMBER_OVERFLOW: Code = Code(4004);
+pub const INDEX_OUT_OF_BOUNDS: Code = Code(4005);
+pub const RECURSION_TOO_DEEP: Code = Code(4006);
+
 /// All known codes, in ascending order.
 pub static REGISTRY: &[CodeInfo] = &[
     CodeInfo {
@@ -514,6 +539,201 @@ Example:
 Fix, use `||`, which has the same meaning:
 
     let ok = !paid || shipped"#,
+    },
+    CodeInfo {
+        code: UNKNOWN_NAME,
+        title: "unknown name",
+        explanation: r#"A name is used that has not been declared, or is not visible here.
+
+Example:
+
+    fn f() -> Int {
+      if true { let x = 1 }
+      x                    // error: `x` ended with the block
+    }
+
+Fix, declare it where it is visible:
+
+    fn f() -> Int {
+      let x = 1
+      x
+    }"#,
+    },
+    CodeInfo {
+        code: WRONG_ARGUMENTS,
+        title: "wrong arguments",
+        explanation: r#"A call does not match the parameters of what it calls: too few or too many
+arguments, an unknown name, or the same parameter twice.
+
+Example:
+
+    fn add(a: Int, b: Int) -> Int { a + b }
+    fn f() -> Int { add(1) }        // error: `b` is missing
+
+Fix:
+
+    fn f() -> Int { add(1, 2) }"#,
+    },
+    CodeInfo {
+        code: TYPE_MISMATCH,
+        title: "type mismatch",
+        explanation: r#"A value has a type that does not fit where it is used. Platinum never converts
+between types by itself, so adding an `Int` to a `Float` is also a mismatch.
+
+Example:
+
+    fn f() -> Float { 1 + 2.0f }    // error: Int and Float
+
+Fix, convert explicitly, or use literals of the right type:
+
+    fn f() -> Float { 1.0f + 2.0f }"#,
+    },
+    CodeInfo {
+        code: CYCLIC_CONSTANT,
+        title: "constant depends on itself",
+        explanation: r#"The value of a constant is needed to compute that same value.
+
+Example:
+
+    const A: Int = B + 1
+    const B: Int = A + 1     // error: A needs B, and B needs A
+
+Fix, give one of them a value of its own."#,
+    },
+    CodeInfo {
+        code: JUMP_OUTSIDE_LOOP,
+        title: "`break` or `continue` outside a loop",
+        explanation: r#"`break` and `continue` only make sense inside a `while` or `for` loop of the same
+function.
+
+Example:
+
+    fn f() { break }         // error: there is no loop here
+
+Fix, use `return` to leave a function:
+
+    fn f() { return }"#,
+    },
+    CodeInfo {
+        code: INEXACT_DIVISION,
+        title: "inexact Decimal division",
+        explanation: r#"The result of a `Decimal` division has no exact decimal form. Rounding it
+silently would break the promise that a `Decimal` is exact.
+
+Example:
+
+    let share = 10.00 / 3.00      // error: 3.333... never ends
+
+Fix, say how to round:
+
+    let share = 10.00.div(3.00, scale: 2, round: HalfEven)"#,
+    },
+    CodeInfo {
+        code: ASSIGN_TO_LET,
+        title: "cannot assign twice",
+        explanation: r#"Only a `var` can be assigned. A `let`, a parameter, and a loop variable keep the
+value they got.
+
+Example:
+
+    fn f() {
+      let n = 1
+      n = 2                  // error: `n` was declared with `let`
+    }
+
+Fix, declare it with `var`:
+
+    fn f() {
+      var n = 1
+      n = 2
+    }"#,
+    },
+    CodeInfo {
+        code: NOT_SUPPORTED_YET,
+        title: "not supported yet",
+        explanation: r#"The program is valid, but uses something that this version of the interpreter
+cannot run. ROADMAP.md says in which milestone it arrives.
+
+Example, until M7:
+
+    scope { spawn f() }"#,
+    },
+    CodeInfo {
+        code: ASSERTION_FAILED,
+        title: "assertion failed",
+        explanation: r#"The condition of an `assert` was false while the program was running.
+
+If the condition is a comparison, the message shows the values of both sides.
+
+Example:
+
+    test "adds" {
+      assert 1 + 1 == 3      // error: 2 is not 3
+    }
+
+Fix the code, or the expectation."#,
+    },
+    CodeInfo {
+        code: DIVISION_BY_ZERO,
+        title: "division by zero",
+        explanation: r#"A number was divided by zero, or the remainder of such a division was taken.
+
+A `Float` is the exception: there the result is infinity or NaN, as IEEE 754
+defines.
+
+Example:
+
+    fn average(total: Int, count: Int) -> Int { total / count }
+    average(10, 0)           // error
+
+Fix, handle the case, or require that it cannot happen:
+
+    fn average(total: Int, count: Int where self > 0) -> Int { total / count }"#,
+    },
+    CodeInfo {
+        code: NUMBER_OVERFLOW,
+        title: "number too large for its type",
+        explanation: r#"The result of a calculation does not fit its type. Platinum never wraps around
+or rounds silently.
+
+An `Int` has no limit, so this concerns sized integers such as `U8`, and
+`Decimal`, which holds about 28 digits.
+
+Example:
+
+    let n = 255u8 + 1u8      // error: a U8 ends at 255
+
+Fix, use a larger type or `Int`, or ask for wrapping:
+
+    let n = 255u8.wrapping_add(1u8)"#,
+    },
+    CodeInfo {
+        code: INDEX_OUT_OF_BOUNDS,
+        title: "index out of bounds",
+        explanation: r#"A list has no element at this position. The first one is at 0.
+
+Example:
+
+    let xs = [1, 2, 3]
+    xs[3]                    // error: the last one is at 2
+
+Fix, check first, or use `get`, which returns an `Option`:
+
+    xs.get(3)"#,
+    },
+    CodeInfo {
+        code: RECURSION_TOO_DEEP,
+        title: "recursion too deep",
+        explanation: r#"Functions called each other so deeply that the interpreter gave up. Usually a
+recursive function never reaches its end.
+
+Example:
+
+    fn count(n: Int) -> Int { count(n + 1) }     // error: no end
+
+Fix, add a case that does not recurse:
+
+    fn count(n: Int) -> Int { if n > 100 { n } else { count(n + 1) } }"#,
     },
 ];
 
