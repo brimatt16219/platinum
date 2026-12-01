@@ -337,7 +337,8 @@ impl TokenKind {
 
     /// Does a line starting with this token continue the previous line? The
     /// second half of the newline rule: a newline before `.method` or `+ x`
-    /// is not a statement end.
+    /// is not a statement end. For `-` the lexer also looks at the space after
+    /// it (D-37).
     ///
     /// The spec lists binary operators, `.`, `|>`, and `?`. `|` and `->` are
     /// added (proposed DECISIONS D-21) because the spec's own examples need

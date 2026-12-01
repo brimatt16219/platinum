@@ -862,9 +862,9 @@ impl<'src> Formatter<'src> {
             lines.push(self.comments_above(inside));
             lines.push(doc);
             if let Some(next) = entries.get(i + 1) {
-                // A line that starts with `-` or `|` would continue this
-                // statement, unless it ends in `;`.
-                let continues = self.slice(next.0, next.1).starts_with(['-', '|']);
+                // A line that starts with `|` would continue this statement,
+                // unless it ends in `;`. (`-1` does not, see D-37.)
+                let continues = self.slice(next.0, next.1).starts_with('|');
                 let keep = if continues { Doc::text(";") } else { Doc::Nil };
                 lines.push(Doc::if_break(keep, Doc::text(";")));
             }

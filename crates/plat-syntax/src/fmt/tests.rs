@@ -218,10 +218,10 @@ fn comments() {
 #[test]
 fn meaning_is_kept() {
     for (src, part) in [
-        ("a; -1", "a;\n  -1"),
+        ("a; -1", "a\n  -1"),
         ("a; |x| x", "a;\n  |x| x"),
-        ("a; - 1 // c", "a;\n  -1 // c"),
-        ("a; // c\n -1", "a; // c\n  -1"),
+        ("a; - 1 // c", "a\n  -1 // c"),
+        ("a; // c\n |x| x", "a; // c\n  |x| x"),
         ("x ?", "x ?"),
         ("a.b ?.c", "a.b ?.c"),
         ("x? ?", "x??"),

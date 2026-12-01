@@ -101,6 +101,8 @@ let total = invoices
   .sum
 ```
 
+`-` is both a binary and a prefix operator, so at the start of a line its spacing decides (DECISIONS D-37): `- tax` continues the previous line, and `-1` or `-x` begins a new statement.
+
 Semicolons may separate statements on one line. Like a newline, `;` only separates: `{ x; }` has the value `x` (DECISIONS D-32).
 
 Implementation (DECISIONS D-17): the lexer owns this rule. It emits a `Newline` token only when the previous token can end a statement (an identifier, literal, `)`, `]`, `}`, `?`, or one of `return break continue self result true false`) and the next non-blank token is not a binary operator, `.`, `|>`, `?`, `|`, or `->` (`|` and `->` added by D-21). Newlines inside `( )` and `[ ]` are never significant, so argument lists and list literals may span lines freely.

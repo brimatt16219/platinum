@@ -514,7 +514,8 @@ fn check_newlines(tokens: &[crate::token::Token]) -> Result<(), String> {
             if next == TokenKind::Newline {
                 return Err(format!("token {i}: two Newline tokens in a row"));
             }
-            if next.continues_line() {
+            // `-` may go either way (D-37).
+            if next.continues_line() && next != TokenKind::Minus {
                 return Err(format!(
                     "token {i}: Newline before {next:?}, which continues the line"
                 ));
@@ -696,4 +697,28 @@ fn newline_after_a_trailing_doc_comment() {
         layout("/// one\n/// two\nfn f() {}\n").matches('⏎').count(),
         1
     );
+}
+
+/// At the start of a line, `-1` begins a statement and `- 1` continues the
+/// previous one (D-37).
+#[test]
+fn a_minus_at_the_start_of_a_line() {
+    let newlines = |src: &str| layout(src).matches('⏎').count();
+    for src in [
+        "aN-1",
+        "aN  -x",
+        "aN-(b)",
+        "aN--b",
+        "a // cNN-1",
+        "f()N-b.c",
+        "aN-#{",
+    ] {
+        assert!(newlines(&src.replace('N', "\n")) >= 1, "{src}");
+    }
+    for src in [
+        "aN- 1", "aN  - x", "aN-Nb", "aN-Tb", "aN+b", "aN*b", "(aN-1)", "aN->b", "a -N1",
+    ] {
+        let src = src.replace('N', "\n").replace('T', "\t");
+        assert_eq!(newlines(&src), 0, "{src:?}");
+    }
 }

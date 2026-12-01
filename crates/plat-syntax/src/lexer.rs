@@ -75,10 +75,9 @@
 //! token arrives. Blank lines and comment lines in between change nothing,
 //! so several newlines collapse into one `Newline` token.
 //!
-//! One consequence to know: a line starting with `-` continues the previous
-//! line, so `x` followed by a line `-1` means `x - 1`. That is the rule as
-//! specified (a leading binary operator continues), and the formatter will
-//! never produce such a layout for a standalone negative literal.
+//! `-` is special, because it is both a binary and a prefix operator. At the
+//! start of a line, its spacing decides (DECISIONS D-37): `- tax` continues the
+//! previous line, and `-1` begins a new statement.
 
 use plat_diag::{Diagnostic, DiagnosticBag, FileId, SourceFile, Span, codes};
 
@@ -212,7 +211,7 @@ impl<'src> Lexer<'src> {
     /// and (2) keep the delimiter stack up to date.
     fn push(&mut self, kind: TokenKind, start: usize) {
         if let Some(nl) = self.pending_newline.take()
-            && !kind.continues_line()
+            && !self.continues_line(kind)
         {
             let span = Span::new(self.file, nl as u32, nl as u32 + 1);
             self.tokens.push(Token::new(TokenKind::Newline, span));
@@ -232,6 +231,13 @@ impl<'src> Lexer<'src> {
 
         let span = self.span_from(start);
         self.tokens.push(Token::new(kind, span));
+    }
+
+    /// Does the token that was just read, at the start of a line, continue the
+    /// previous line?
+    fn continues_line(&self, kind: TokenKind) -> bool {
+        let glued = || self.peek().is_some_and(|c| !c.is_whitespace());
+        kind.continues_line() && !(kind == TokenKind::Minus && glued())
     }
 
     /// Updates the delimiter stack for a closing token. Reporting mismatches

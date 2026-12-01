@@ -147,6 +147,10 @@ Chaining a non-associative operator (`a < b < c`, `1..5..10`) is an error (`PT01
 
 Limits (`PT0103`, DECISIONS D-31): 128 levels of nesting, and a tree depth of 1000, which bounds chains such as `a + a + ...`.
 
+### Evaluation
+
+(DECISIONS D-36.) Operands, arguments, and elements are evaluated from left to right. `&&`, `||`, and `=>` evaluate the right side only if it matters. In an assignment, the indexes in the place come first, then the value, and only then is the variable read and changed. An `if` without `else` has the value `()`. A `for` loop visits its list as it was when the loop began, and a range is of `Int`. A constant is computed when it is first needed. The reference interpreter allows 40,000 nested evaluations (`PT4006`).
+
 ## Patterns
 
 ```ebnf

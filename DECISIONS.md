@@ -213,7 +213,7 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 2. 100 columns, two-space indent, a trailing comma in every multi-line list and after every match arm, at most one blank line in a row. Comments do not count towards the width.
 3. A single `needs` may stay on the header's line. Any `requires` or `ensures`, or a header that was split or does not fit, puts each clause and the `{` on its own line. A return type that does not fit goes on its own line before the parameters are split.
 4. Split expressions break before operators and before each `.`. An `invariant` always has its own line, and then so does the `{`.
-5. Literals and interpolated strings are copied as written. Attributes go on lines of their own. Statements in a split block are not joined with `;`, except where the next line would otherwise continue the statement (`a;` before `-1`).
+5. Literals and interpolated strings are copied as written. Attributes go on lines of their own. Statements in a split block are not joined with `;`, except where the next line would otherwise continue the statement (`a;` before a lambda `|x| x`).
 6. Line endings become `\n`. Comments inside an expression move above the statement.
 7. The result is parsed and compared with the original, comments included. If anything differs, the file is left alone and the problem is reported as a bug.
 **Alternatives:** let the width alone decide (joins what the author split); always split clauses.
@@ -231,7 +231,7 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Why:** 3 is unambiguous. 4 suits a language of immutable values, where naming each step is common.
 
 ## D-36: Evaluation details
-**Status:** proposed (M1 step 10).
+**Status:** accepted (2026-11-30, proposed in M1 step 10).
 **Choice:**
 1. Mistakes that M2 will find before running have PT1xxx codes already when M1 finds them while running.
 2. Operands, arguments, and elements are evaluated from left to right. In an assignment: the indexes in the place, then the value, and only then the variable is read and changed.
@@ -243,7 +243,7 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Alternatives:** for 4, round to 28 digits as the library does, which is silent damage. For 7, an evaluator with its own stack, which is what the VM (M6) will be.
 
 ## D-37: A line that starts with `-` and no space
-**Status:** proposed (M1 step 10). Not implemented. Would amend D-17.
+**Status:** accepted (2026-11-30, proposed in M1 step 10). Amends D-17.
 **Problem:** D-17 lets a line that starts with a binary operator continue the previous one, and `-` is one. So this is a subtraction, and fails with a confusing message:
 
 ```platinum
