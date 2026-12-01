@@ -34,8 +34,8 @@ cap_list      = UIDENT { "," UIDENT } ;
 
 type_decl     = [ "opaque" ] "type" UIDENT [ generics ] "=" type_body NL ;
 type_body     = record_body
-              | variant { "|" variant }
-              | type ;
+              | [ "|" ] variant { "|" variant }                 (* only with a "|", or one variant with a payload (D-29) *)
+              | type ;                                          (* anything else is an alias *)
 record_body   = "{" field { "," field } [ "," ] "}" ;
 field         = LIDENT ":" type ;
 variant       = UIDENT [ "(" variant_fields ")" ] ;
@@ -75,15 +75,13 @@ stmt          = "let" pattern [ ":" type ] "=" expr NL
               | place assign_op expr NL
               | "while" expr_nb { "invariant" expr_nb } block
               | "for" pattern "in" expr_nb { "invariant" expr_nb } block
-              | "return" [ expr ] NL
-              | "break" NL | "continue" NL
               | "assert" expr [ "," STRING ] NL
               | expr NL ;
 assign_op     = "=" | "+=" | "-=" | "*=" | "/=" ;
 place         = LIDENT { "." LIDENT | "[" expr "]" } ;
 ```
 
-`expr_nb` ("no block") is an expression in which a trailing block is not allowed at the top level. An unparenthesized record literal is not allowed there either, so `if c == USD { ... }` reads `{` as the body. It is used in `if`, `while`, `for`, `match`, and `handle` heads, in contract clauses and loop invariants, and for a `where` predicate in a return type (DECISIONS D-24), so that `if ready { ... }` parses the `{` as the body, not as a block argument to `ready`. Parenthesize to pass a block in a head: `if (xs.any? { |x| x > 3 }) { ... }`. One exception: in a `handle` head, `UIDENT {` followed by `}`, `..`, `name:`, or `name,` is a record literal, so `handle Gateway with FakeGateway { up?: true } { ... }` works without parentheses.
+`expr_nb` ("no block") is an expression in which a trailing block is not allowed at the top level. An unparenthesized record literal is not allowed there either, so `if c == USD { ... }` reads `{` as the body. It is used in `if`, `while`, `for`, `match`, and `handle` heads, in contract clauses and loop invariants, and for a `where` predicate in a return type (DECISIONS D-24), so that `if ready { ... }` parses the `{` as the body, not as a block argument to `ready`. Parenthesize to pass a block in a head: `if (xs.any? { |x| x > 3 }) { ... }`. One exception: in a `handle` head, `UIDENT {` followed by `..`, `name:`, or `name,` is a record literal, so `handle Gateway with FakeGateway { up?: true } { ... }` works without parentheses.
 
 ## Expressions
 
@@ -101,7 +99,8 @@ primary       = literal
               | if_expr | match_expr
               | lambda
               | handle_expr | scope_expr
-              | "spawn" expr ;
+              | "spawn" expr
+              | "return" [ expr ] | "break" | "continue" ;   (* type Never, D-29 *)
 
 field_init    = LIDENT [ ":" expr ] ;                  (* `{ cents }` shorthand for `{ cents: cents }` *)
 
@@ -147,13 +146,14 @@ arg           = [ LIDENT ":" ] expr ;                  (* named arguments allowe
 ```ebnf
 pattern       = "_"
               | LIDENT                                  (* binding *)
-              | literal
+              | pat_literal
               | UIDENT [ "(" pattern { "," pattern } ")" ]          (* constructor / tag *)
               | UIDENT "{" field_pat { "," field_pat } [ "," ".." ] "}"
               | "(" pattern "," pattern { "," pattern } ")"
               | "[" [ pattern { "," pattern } [ "," ".." LIDENT ] ] "]"
               | pattern "|" pattern                     (* or-pattern *)
-              | literal ( ".." | "..=" ) literal ;      (* range *)
+              | pat_literal ( ".." | "..=" ) pat_literal ;   (* range *)
+pat_literal   = literal | "-" number ;                  (* number: an integer, decimal, or float literal (D-29) *)
 field_pat     = LIDENT [ ":" pattern ] ;
 ```
 

@@ -124,11 +124,11 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Why:** one rule for "which strings span lines" (only `"""`), precise error locations, and a token stream the parser can trust even after errors.
 
 ## D-24: In a head position, `{` starts the body
-**Status:** accepted (2026-11-30, M1 plan choice A). Corrects `spec/02-grammar.md`.
+**Status:** accepted (2026-11-30, M1 plan choice A; amended the same day). Corrects `spec/02-grammar.md`.
 **Problem:** the grammar used `expr` for contract clauses and `handle`. With header newlines skipped (D-21), `ensures result.balance == acct.balance + amt` NL `{` parses as the trailing-block call `amt { ... }`, swallowing the function body. `expr_nb` also did not exclude record literals, so `if c == USD { ... }` was ambiguous.
-**Choice:** in `if`, `while`, `for`, `match`, `handle`, `needs`/`requires`/`ensures`/`invariant` clauses, and a return-type `where`, an unparenthesized `{` starts the body: no trailing block and no record literal. Inside `( )`, `[ ]`, or a nested `{ }` the restriction is lifted. One exception: in a `handle` head, `UIDENT {` is a record literal when the brace is followed by `}`, `..`, `name:`, or `name,`.
+**Choice:** in `if`, `while`, `for`, `match`, `handle`, `needs`/`requires`/`ensures`/`invariant` clauses, and a return-type `where`, an unparenthesized `{` starts the body: no trailing block and no record literal. Inside `( )`, `[ ]`, or a nested `{ }` the restriction is lifted. One exception: in a `handle` head, `UIDENT {` is a record literal when the brace is followed by `..`, `name:`, or `name,`.
 **Alternatives:** no `handle` exception (parenthesize the record). Rejected because it makes the most common test setup noisy.
-**Consequence:** a handler that is a bare `UIDENT` whose body is empty (`handle Db with Mem {}`) reads `{}` as the record; write the body as a second block.
+**Amendment:** the first version also treated `UIDENT {}` as a record. The grammar requires at least one field, so no empty record exists; `{}` there is an empty body.
 
 ## D-25: The AST is a `Box` tree
 **Status:** accepted (2026-11-30, M1 plan choice B).
@@ -154,6 +154,16 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 4. A `Float` is shown as the shortest text that reads back as the same value, always with a decimal point or exponent: `1.0`, not `1`.
 **Alternatives:** rename the modules; require `else` on the same line as `}`, as Go does.
 **Why:** 1 and 2 make the spec's own code parse. 3 cannot change meaning, since no statement starts with `else`. 4 is needed for reproducible `foo.stdout` golden tests.
+
+## D-29: Grammar gaps found while writing the AST
+**Status:** accepted (2026-11-30, proposed in M1 step 1).
+**Choice:**
+1. `return`, `break`, and `continue` are expressions of type `Never`, not statements. `spec/06-errors.md` already gives them that type, and `spec/04-effects.md` writes `Ok(v) => return Ok(v)`, which the grammar rejects because a match arm takes an expression.
+2. In `type X = ...`, a body with a `|`, or a single constructor with a payload (`type Id = Id(Int)`), declares nominal variants. Anything else is an alias, so `type Money = Decimal` is an alias. The grammar allows both readings.
+3. Consequence of 2: `type LoadError = NotFound | Timeout` declares a new nominal type, so a tag union cannot be given a name in v1. `spec/03-types.md` says tag unions are allowed in aliases; that phrase is removed.
+4. Number patterns may be negative: `-1 => ...`. The grammar allows only a literal, which has no sign.
+**Alternatives:** for 1, require braces (`Ok(v) => { return Ok(v) }`). For 3, a separate keyword for union aliases, which can be added later without breaking code.
+**Why:** 1 and 4 match how the spec already writes code. 2 makes one text mean one thing, choosing the reading every example uses.
 
 ## Open questions (to decide during implementation)
 

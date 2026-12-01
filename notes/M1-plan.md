@@ -58,7 +58,7 @@ Contracts, `needs`, `requires`, and refinements are parsed and kept in the AST b
 The options as presented (option 1 was chosen for each):
 
 **A. What does `{` mean after an expression in a head position?** Heads are `if`, `while`, `for`, `match`, `handle`, clauses, `invariant`, and a return-type `where`.
-- *Option 1 (recommended):* in a head, `{` always starts the body: no trailing blocks and no record literals unless parenthesized (Rust's rule). One exception: in a `handle` head, `UpperIdent {` is a record literal when `}`, `..`, or `name:` follows the brace, or `name,`. This keeps every existing example valid.
+- *Option 1 (recommended):* in a head, `{` always starts the body: no trailing blocks and no record literals unless parenthesized (Rust's rule). One exception: in a `handle` head, `UpperIdent {` is a record literal when `..`, `name:`, or `name,` follows the brace (a `}` case was dropped, see D-24). This keeps every existing example valid.
 - *Option 2:* the same with no exception. `handle` would need `with (FakeGateway { up?: true })`, and the examples and spec 04 change. Simpler rule, noisier code.
 
 **B. How is the AST stored?**

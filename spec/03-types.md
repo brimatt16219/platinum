@@ -128,7 +128,7 @@ Uppercase tags can be used without prior declaration inside a union type positio
 fn load(id: UserId) -> Result[User, NotFound | Timeout(after: Int)]
 ```
 
-Tag unions are **structural**: `NotFound | Timeout(after: Int)` written in two places is the same type, and a smaller union is a subtype of a larger one (`A <: A | B`). This is what makes `?` compose without wrapper enums (see `06-errors.md`). Tag unions are only permitted as the error parameter of `Result`, as the type of a `match` scrutinee, and in type aliases.
+Tag unions are **structural**: `NotFound | Timeout(after: Int)` written in two places is the same type, and a smaller union is a subtype of a larger one (`A <: A | B`). This is what makes `?` compose without wrapper enums (see `06-errors.md`). Tag unions are only permitted as the error parameter of `Result` and as the type of a `match` scrutinee. They cannot be named in v1: `type LoadError = NotFound | Timeout` declares a new nominal type (DECISIONS D-29).
 
 ## Type inference notes for implementers
 

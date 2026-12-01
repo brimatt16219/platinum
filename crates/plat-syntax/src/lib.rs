@@ -20,6 +20,7 @@
 //! (see `plat-diag`) and processing continues, so one run can report many
 //! errors.
 
+pub mod ast;
 pub mod lexer;
 pub mod token;
 
