@@ -82,18 +82,7 @@ impl Parser<'_> {
     /// Doc comments and attributes, then `pub`, then the declaration itself.
     fn parse_item(&mut self) -> PResult<Option<Item>> {
         let start = self.peek().span.start;
-        let mut docs = Vec::new();
-        let mut attributes = Vec::new();
-        loop {
-            match self.peek_kind() {
-                TokenKind::DocComment => docs.push(self.bump().span),
-                TokenKind::HashBracket => attributes.push(self.parse_attribute()?),
-                TokenKind::Newline if !(docs.is_empty() && attributes.is_empty()) => {
-                    self.bump();
-                }
-                _ => break,
-            }
-        }
+        let (docs, attributes) = self.parse_docs_and_attributes()?;
         if self.at(TokenKind::Eof) && attributes.is_empty() {
             return Ok(None);
         }
@@ -176,7 +165,23 @@ impl Parser<'_> {
         }
     }
 
-    // --- Attributes ----------------------------------------------------
+    // --- Docs and attributes ---------------------------------------------
+
+    /// Doc comments and attributes in any order, and the newlines after them.
+    fn parse_docs_and_attributes(&mut self) -> PResult<(Vec<Span>, Vec<Attribute>)> {
+        let mut docs = Vec::new();
+        let mut attributes = Vec::new();
+        loop {
+            match self.peek_kind() {
+                TokenKind::DocComment => docs.push(self.bump().span),
+                TokenKind::HashBracket => attributes.push(self.parse_attribute()?),
+                TokenKind::Newline if !(docs.is_empty() && attributes.is_empty()) => {
+                    self.bump();
+                }
+                _ => return Ok((docs, attributes)),
+            }
+        }
+    }
 
     /// `#[derive(Eq, Show)]`
     fn parse_attribute(&mut self) -> PResult<Attribute> {
@@ -325,7 +330,11 @@ impl Parser<'_> {
     fn parse_clauses(&mut self) -> PResult<Vec<Clause>> {
         let mut clauses = Vec::new();
         loop {
-            self.skip_newlines();
+            // Only if the header continues. An operation without a body ends
+            // here, and the next line may hold the docs of the next one.
+            if self.header_continues() {
+                self.skip_newlines();
+            }
             let start = self.peek().span.start;
             let kind = match self.peek_kind() {
                 TokenKind::Kw(Keyword::Needs) => {
@@ -345,6 +354,17 @@ impl Parser<'_> {
             let span = self.span_since(start);
             clauses.push(Clause { kind, span });
         }
+    }
+
+    /// After any newlines and comments, is there another clause or a body?
+    fn header_continues(&self) -> bool {
+        use Keyword as K;
+        let mut rest = self.tokens[self.pos..].iter().map(|t| t.kind);
+        let next = rest.find(|k| !matches!(k, TokenKind::Newline | TokenKind::DocComment));
+        matches!(
+            next,
+            Some(TokenKind::LBrace | TokenKind::Kw(K::Needs | K::Requires | K::Ensures))
+        )
     }
 
     // --- Types ---------------------------------------------------------
@@ -417,7 +437,7 @@ impl Parser<'_> {
         self.expect(TokenKind::Kw(Keyword::Trait))?;
         let name = self.expect_upper("a trait name")?;
         let generics = self.parse_generics()?;
-        let methods = self.parse_members(|p| p.parse_fn(Body::Optional))?;
+        let methods = self.parse_members(Body::Optional)?;
         Ok(TraitDecl {
             name,
             generics,
@@ -428,7 +448,7 @@ impl Parser<'_> {
     fn parse_cap(&mut self) -> PResult<CapDecl> {
         self.expect(TokenKind::Kw(Keyword::Cap))?;
         let name = self.expect_upper("a capability name")?;
-        let operations = self.parse_members(|p| p.parse_fn(Body::Optional))?;
+        let operations = self.parse_members(Body::Optional)?;
         Ok(CapDecl { name, operations })
     }
 
@@ -449,11 +469,7 @@ impl Parser<'_> {
         } else {
             (None, first)
         };
-        let methods = self.parse_members(|p| {
-            let is_pub = p.eat_keyword(Keyword::Pub);
-            let decl = p.parse_fn(Body::Required)?;
-            Ok(Method { is_pub, decl })
-        })?;
+        let methods = self.parse_members(Body::Required)?;
         Ok(ImplDecl {
             generics,
             target,
@@ -463,16 +479,14 @@ impl Parser<'_> {
     }
 
     /// `{ member member ... }`, one per line. A bad member is left out.
-    fn parse_members<T>(
-        &mut self,
-        mut member: impl FnMut(&mut Self) -> PResult<T>,
-    ) -> PResult<Vec<T>> {
+    /// Members that need a body are those of an `impl`, which may be `pub`.
+    fn parse_members(&mut self, body: Body) -> PResult<Vec<Method>> {
         self.skip_newlines();
         let opener = self.expect(TokenKind::LBrace)?;
         self.inside(TokenKind::RBrace, |p| {
             let mut members = Vec::new();
             loop {
-                p.skip_separators();
+                while p.eat(TokenKind::Newline) || p.eat(TokenKind::Semicolon) {}
                 if p.eat(TokenKind::RBrace) {
                     break;
                 }
@@ -484,13 +498,15 @@ impl Parser<'_> {
                 if p.skip_stray_closer(TokenKind::RBrace) {
                     continue;
                 }
-                match member(p) {
-                    Ok(parsed) => {
-                        members.push(parsed);
+                match p.parse_member_fn(body) {
+                    // Docs before the closing brace belong to nothing.
+                    Ok(None) => {}
+                    Ok(Some(method)) => {
+                        members.push(method);
                         p.skip_trailing_docs();
                         // Nothing is needed after a body, since `}` is clear.
-                        let body = p.previous().map(|t| t.kind) == Some(TokenKind::RBrace);
-                        if !body && !p.at_stmt_end() {
+                        let closed = p.previous().map(|t| t.kind) == Some(TokenKind::RBrace);
+                        if !closed && !p.at_stmt_end() {
                             p.expected("a new line");
                         }
                     }
@@ -506,13 +522,34 @@ impl Parser<'_> {
         })
     }
 
-    /// Skips to the next `fn` or `pub` in the same braces, or their end.
+    fn parse_member_fn(&mut self, body: Body) -> PResult<Option<Method>> {
+        let (docs, attributes) = self.parse_docs_and_attributes()?;
+        let at_end = self.at(TokenKind::RBrace) || self.at_block_end();
+        if at_end && attributes.is_empty() {
+            return Ok(None);
+        }
+        let is_pub = body == Body::Required && self.eat_keyword(Keyword::Pub);
+        let decl = self.parse_fn(body)?;
+        Ok(Some(Method {
+            docs,
+            attributes,
+            is_pub,
+            decl,
+        }))
+    }
+
+    /// Skips to the next member in the same braces, or their end.
     fn recover_to_member(&mut self) {
         let mut open = 0usize;
         while !self.at(TokenKind::Eof) && !self.at_item_in_first_column() {
             let kind = self.peek_kind();
             if open == 0 {
-                let starts = matches!(kind, TokenKind::Kw(Keyword::Fn | Keyword::Pub));
+                let starts = matches!(
+                    kind,
+                    TokenKind::DocComment
+                        | TokenKind::HashBracket
+                        | TokenKind::Kw(Keyword::Fn | Keyword::Pub)
+                );
                 if closes(kind) || (starts && (self.after_break() || self.on_new_line())) {
                     return;
                 }

@@ -6,7 +6,9 @@ use super::blocks::show_block;
 use super::exprs::show;
 use super::shapes::{list, show_type};
 use super::source;
-use crate::ast::{AttrArg, ClauseKind, FnDecl, Generic, Item, ItemKind, Param, TypeBody};
+use crate::ast::{
+    AttrArg, Attribute, ClauseKind, FnDecl, Generic, Item, ItemKind, Method, Param, TypeBody,
+};
 use crate::parser::parse;
 
 fn show_generics(generics: &[Generic]) -> String {
@@ -49,18 +51,32 @@ fn show_fn(f: &FnDecl) -> String {
     format!("fn {}{generics}({params}){ret}{clauses}{body}", f.name.name)
 }
 
-fn show_item(item: &Item) -> String {
-    let mut out = String::new();
-    if !item.docs.is_empty() {
-        out.push_str(&format!("({} docs) ", item.docs.len()));
-    }
-    for a in &item.attributes {
+fn show_docs(docs: usize, attributes: &[Attribute]) -> String {
+    let mut out = match docs {
+        0 => String::new(),
+        n => format!("({n} docs) "),
+    };
+    for a in attributes {
         let args = list(&a.args, |arg| match arg {
             AttrArg::Name(n) => n.name.clone(),
             AttrArg::Literal(l, _) => super::shapes::show_literal(l),
         });
         out.push_str(&format!("@{}({args}) ", a.name.name));
     }
+    out
+}
+
+fn show_method(m: &Method) -> String {
+    let is_pub = if m.is_pub { "pub " } else { "" };
+    format!(
+        "{}{is_pub}{}",
+        show_docs(m.docs.len(), &m.attributes),
+        show_fn(&m.decl)
+    )
+}
+
+fn show_item(item: &Item) -> String {
+    let mut out = show_docs(item.docs.len(), &item.attributes);
     if item.is_pub {
         out.push_str("pub ");
     }
@@ -91,7 +107,7 @@ fn show_item(item: &Item) -> String {
             )
         }
         ItemKind::Trait(t) => {
-            let methods = members(t.methods.iter().map(show_fn).collect());
+            let methods = members(t.methods.iter().map(show_method).collect());
             format!(
                 "trait {}{}{methods}",
                 t.name.name,
@@ -102,10 +118,7 @@ fn show_item(item: &Item) -> String {
             let target = i.target.as_ref().map_or(String::new(), |t| {
                 format!("{}[{}] for ", t.name.name, list(&t.args, show_type))
             });
-            let methods = i.methods.iter().map(|m| {
-                let is_pub = if m.is_pub { "pub " } else { "" };
-                format!("{is_pub}{}", show_fn(&m.decl))
-            });
+            let methods = i.methods.iter().map(show_method);
             let (generics, ty) = (show_generics(&i.generics), show_type(&i.for_type));
             format!("impl{generics} {target}{ty}{}", members(methods.collect()))
         }
@@ -113,7 +126,7 @@ fn show_item(item: &Item) -> String {
             format!(
                 "cap {}{}",
                 c.name.name,
-                members(c.operations.iter().map(show_fn).collect())
+                members(c.operations.iter().map(show_method).collect())
             )
         }
         ItemKind::Const(c) => {
@@ -357,4 +370,73 @@ fn any_token_sequence_is_handled() {
             );
         }
     }
+}
+
+/// Docs and attributes on members (D-33).
+#[test]
+fn member_docs_and_attributes() {
+    insta::assert_snapshot!(cases(&[
+        "trait T {
+  /// about a
+  fn a(self)
+
+  /// about b
+  /// more
+  fn b(self) { }
+  /// about c
+  fn c(self)
+}",
+        "cap C {
+  /// about a
+  fn a() -> Int
+  /// about b
+  fn b() -> Int
+}",
+        "impl T {
+  /// about a
+  #[runtime_check]
+  /// more
+  pub fn a(self) { }
+  #[x] fn b() { } /// note
+  fn c() { }
+}",
+        "trait T {
+  fn a(self) /// note
+  /// about b
+  fn b(self)
+}",
+        "trait T {
+  /// about a
+  fn a(self)
+    -> Int
+    /// note
+    requires x
+  /// about b
+  fn b(self)
+}",
+        "impl T {
+  /// about a
+  fn a(self)
+  /// about b
+  fn b(self) { }
+}",
+        "impl T {
+  fn 1() { }
+  /// about b
+  fn b(self) { }
+}",
+        "impl T {
+  fn a() { }
+  /// dangling
+}",
+        "impl T {
+  fn a() { }
+  #[dangling]
+}
+fn ok() {}",
+        "trait T {
+  pub fn a(self)
+  fn b(self)
+}",
+    ]));
 }

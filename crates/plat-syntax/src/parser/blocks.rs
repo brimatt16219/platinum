@@ -199,9 +199,10 @@ impl Parser<'_> {
         self.src.get(between).is_some_and(|s| s.contains('\n'))
     }
 
-    /// Skips `/// ...` at the end of a line.
+    /// Skips `/// ...` at the end of a line. One on a later line may document
+    /// what follows it.
     pub(super) fn skip_trailing_docs(&mut self) {
-        while self.at(TokenKind::DocComment) && !self.at_item_in_first_column() {
+        while self.at(TokenKind::DocComment) && !self.on_new_line() {
             self.bump();
         }
     }

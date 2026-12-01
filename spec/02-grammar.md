@@ -41,12 +41,12 @@ field         = LIDENT ":" type ;
 variant       = UIDENT [ "(" variant_fields ")" ] ;
 variant_fields= ( field | type ) { "," ( field | type ) } [ "," ] ;
 
-trait_decl    = "trait" UIDENT [ generics ] "{" { fn_sig NL } "}" ;
+trait_decl    = "trait" UIDENT [ generics ] "{" { { attribute } fn_sig NL } "}" ;   (* members also take doc comments (D-33) *)
 fn_sig        = "fn" LIDENT [ generics ] "(" [ params ] ")" [ "->" type ] { clause } [ block ] ;
-impl_decl     = "impl" [ generics ] UIDENT [ type_args ] "for" type "{" { fn_decl } "}"
-              | "impl" [ generics ] type "{" { [ "pub" ] fn_decl } "}" ;   (* inherent methods *)
+impl_decl     = "impl" [ generics ] UIDENT [ type_args ] "for" type "{" { { attribute } fn_decl } "}"
+              | "impl" [ generics ] type "{" { { attribute } [ "pub" ] fn_decl } "}" ;   (* inherent methods *)
 
-cap_decl      = "cap" UIDENT "{" { fn_sig NL } "}" ;
+cap_decl      = "cap" UIDENT "{" { { attribute } fn_sig NL } "}" ;
 
 test_decl     = "test" STRING block ;
 ```

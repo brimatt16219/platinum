@@ -1,0 +1,119 @@
+---
+source: crates/plat-syntax/src/parser/tests/items.rs
+assertion_line: 378
+expression: "cases(&[\"trait T {\n  /// about a\n  fn a(self)\n\n  /// about b\n  /// more\n  fn b(self) { }\n  /// about c\n  fn c(self)\n}\",\n\"cap C {\n  /// about a\n  fn a() -> Int\n  /// about b\n  fn b() -> Int\n}\",\n\"impl T {\n  /// about a\n  #[runtime_check]\n  /// more\n  pub fn a(self) { }\n  #[x] fn b() { } /// note\n  fn c() { }\n}\",\n\"trait T {\n  fn a(self) /// note\n  /// about b\n  fn b(self)\n}\",\n\"trait T {\n  /// about a\n  fn a(self)\n    -> Int\n    /// note\n    requires x\n  /// about b\n  fn b(self)\n}\",\n\"impl T {\n  /// about a\n  fn a(self)\n  /// about b\n  fn b(self) { }\n}\",\n\"impl T {\n  fn 1() { }\n  /// about b\n  fn b(self) { }\n}\",\n\"impl T {\n  fn a() { }\n  /// dangling\n}\",\n\"impl T {\n  fn a() { }\n  #[dangling]\n}\nfn ok() {}\",\n\"trait T {\n  pub fn a(self)\n  fn b(self)\n}\",])"
+---
+trait T {
+  /// about a
+  fn a(self)
+
+  /// about b
+  /// more
+  fn b(self) { }
+  /// about c
+  fn c(self)
+}
+----
+trait T
+    (1 docs) fn a(self)
+    (2 docs) fn b(self) {}
+    (1 docs) fn c(self)
+
+cap C {
+  /// about a
+  fn a() -> Int
+  /// about b
+  fn b() -> Int
+}
+----
+cap C
+    (1 docs) fn a() -> Int
+    (1 docs) fn b() -> Int
+
+impl T {
+  /// about a
+  #[runtime_check]
+  /// more
+  pub fn a(self) { }
+  #[x] fn b() { } /// note
+  fn c() { }
+}
+----
+impl T
+    (2 docs) @runtime_check() pub fn a(self) {}
+    @x() fn b() {}
+    fn c() {}
+
+trait T {
+  fn a(self) /// note
+  /// about b
+  fn b(self)
+}
+----
+trait T
+    fn a(self)
+    (1 docs) fn b(self)
+
+trait T {
+  /// about a
+  fn a(self)
+    -> Int
+    /// note
+    requires x
+  /// about b
+  fn b(self)
+}
+----
+trait T
+    (1 docs) fn a(self) -> Int requires x
+    (1 docs) fn b(self)
+
+impl T {
+  /// about a
+  fn a(self)
+  /// about b
+  fn b(self) { }
+}
+----
+impl T
+    (1 docs) fn b(self) {}
+  PT0100 3:13 expected `{`, found newline
+
+impl T {
+  fn 1() { }
+  /// about b
+  fn b(self) { }
+}
+----
+impl T
+    (1 docs) fn b(self) {}
+  PT0100 2:6 expected a function name, found integer literal
+
+impl T {
+  fn a() { }
+  /// dangling
+}
+----
+impl T
+    fn a() {}
+
+impl T {
+  fn a() { }
+  #[dangling]
+}
+fn ok() {}
+----
+impl T
+    fn a() {}
+fn ok() {}
+  PT0100 4:1 expected `fn`, found `}`
+
+trait T {
+  pub fn a(self)
+  fn b(self)
+}
+----
+trait T
+    fn a(self)
+    fn b(self)
+  PT0100 2:3 expected `fn`, found `pub`

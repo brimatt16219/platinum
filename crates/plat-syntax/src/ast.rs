@@ -203,7 +203,7 @@ pub struct VariantField {
 pub struct TraitDecl {
     pub name: Ident,
     pub generics: Vec<Generic>,
-    pub methods: Vec<FnDecl>,
+    pub methods: Vec<Method>,
 }
 
 /// `impl Show for Money { ... }`, or inherent methods when `target` is `None`.
@@ -222,8 +222,13 @@ pub struct TraitRef {
     pub args: Vec<Type>,
 }
 
+/// A function inside a `trait`, `impl`, or `cap`. Like an item, it can have
+/// docs and attributes (DECISIONS D-33).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Method {
+    pub docs: Vec<Span>,
+    pub attributes: Vec<Attribute>,
+    /// Only inside an `impl`.
     pub is_pub: bool,
     pub decl: FnDecl,
 }
@@ -231,7 +236,7 @@ pub struct Method {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CapDecl {
     pub name: Ident,
-    pub operations: Vec<FnDecl>,
+    pub operations: Vec<Method>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
