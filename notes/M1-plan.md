@@ -43,7 +43,7 @@ Each was checked against `spec/` and `examples/`. They need a spec fix, so they 
 5. **Blocks, `if`, `match`, loops, trailing blocks, statements.**
 6. **Items:** functions with clauses, types, traits, impls, caps, consts, imports, tests. All examples parse.
 7. **AST printer and parser golden tests** (`tests/ui/parse/`): one test per PT01xx code, plus several errors in one file. `plat check` now parses, on a thread with at least 16 MB of stack (D-31).
-8. **`plat fmt`**, minimal and idempotent on all examples (settles Q-05: proposed 100 columns, two-space indent, trailing commas in multi-line lists).
+8. **`plat fmt`**, minimal and idempotent on all examples (Q-05 settled by D-34).
 9. **Interpreter values and environments** (`plat-interp`): `Rc`-based values per `spec/07-memory.md`.
 10. **Evaluate expressions, statements, and functions**, with PT4xxx panics that carry spans, and a call-depth limit so infinite recursion panics cleanly.
 11. **Closures, trailing blocks, records, variants, `match`, methods, `?`.** Blocks can assign the caller's `var`s; closures capture by value.

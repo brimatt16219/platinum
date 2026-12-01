@@ -207,7 +207,7 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Alternatives:** keep them top-level only, which is simpler but leaves methods undocumented.
 
 ## D-34: Formatter rules
-**Status:** items 1 to 3 accepted (2026-11-30, M1 step 8); items 4 to 7 proposed. Resolves Q-05.
+**Status:** accepted (2026-11-30, M1 step 8). Resolves Q-05.
 **Choice:**
 1. Lists, arguments, records, chains, operators, variants, `if`, `match`, and blocks stay on one line if the author wrote them on one line and they fit. Otherwise every element gets its own line. So there is one way to write something on one line and one way to split it, and the author may choose to split.
 2. 100 columns, two-space indent, a trailing comma in every multi-line list and after every match arm, at most one blank line in a row. Comments do not count towards the width.

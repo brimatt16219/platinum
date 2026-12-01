@@ -118,7 +118,7 @@ Implementation notes (M0):
 
 ## `plat fmt`
 
-Rewrites files in the standard style (DECISIONS D-34). With `--check` nothing is written, and the exit code is 1 if any file would change. Files with syntax errors are reported as diagnostics and left alone (exit code 1). With `--json`:
+Rewrites files in the standard style (DECISIONS D-34): 100 columns, two-space indent, and one layout for anything that is split. A construct stays on one line if its author wrote it on one line and it fits. The result is parsed and compared with the original; if its meaning or comments differ, the file is left alone (exit code 101, a compiler bug). With `--check` nothing is written, and the exit code is 1 if any file would change. Files with syntax errors are reported as diagnostics and left alone (exit code 1). With `--json`:
 
 ```json
 {
