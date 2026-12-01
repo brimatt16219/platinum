@@ -108,7 +108,7 @@ field_init    = LIDENT [ ":" expr ] ;                  (* `{ cents }` shorthand 
 
 if_expr       = "if" expr_nb block [ "else" ( if_expr | block ) ] ;   (* a newline may precede "else" (D-28) *)
 match_expr    = "match" expr_nb "{" { arm } "}" ;
-arm           = pattern [ "if" expr ] "=>" ( expr | block ) [ "," ] ;
+arm           = pattern [ "if" expr ] "=>" ( expr | block ) [ "," ] ;   (* arms are separated by "," or NL; after a block body neither is needed (D-32) *)
 
 lambda        = "|" [ lparams ] "|" expr               (* first-class closure *)
               | "fn" "(" [ params ] ")" [ "->" type ] block ;
@@ -121,7 +121,7 @@ scope_expr    = "scope" block ;
 
 postfix       = primary { call_suffix | "." name [ call_suffix ] | "." INT | "[" expr "]" | "?" } ;
 call_suffix   = "(" [ args ] ")" [ block_arg ]
-              | block_arg ;                            (* `xs.each { |x| ... }` with no parens *)
+              | block_arg ;                            (* `xs.each { |x| ... }` with no parens; only after a name, field, or call (D-32) *)
 args          = arg { "," arg } [ "," ] ;
 arg           = [ LIDENT ":" ] expr ;                  (* named arguments allowed *)
 ```
