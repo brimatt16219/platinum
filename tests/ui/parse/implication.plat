@@ -1,0 +1,8 @@
+// PT0110: `=>` is an operator only in contracts.
+fn f(a: Bool, b: Bool)
+  requires a => b
+{
+  assert a => b
+  let c = a => b
+  match c { true if a => b, _ => a }
+}

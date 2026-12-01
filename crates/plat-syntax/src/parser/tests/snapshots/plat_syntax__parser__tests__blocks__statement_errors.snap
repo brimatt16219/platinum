@@ -1,6 +1,6 @@
 ---
 source: crates/plat-syntax/src/parser/tests/blocks.rs
-assertion_line: 230
+assertion_line: 135
 expression: "cases(&[\"{ let x }\", \"{ let = 1\\n  ok }\", \"{ let X = }\", \"{ var 1 = 2; ok }\",\n\"{ a b }\", \"{ f() = 1; ok }\", \"{ a + b += 1; ok }\", \"{ a => b; ok }\",\n\"{ while { } }\", \"{ while x ok }\", \"{ for in xs { } }\", \"{ assert a, b; ok }\",\n\"{ assert a, \\\"#{b}\\\"; ok }\", \"{ 5 { a } }\", \"{ a; ); b }\", \"{ a\",\n\"{ f(1, 2\\n  let y = 3\\n  y }\", \"{ [1, (2\\n  let y = 3\\n  f(y }\",\n\"{ let a = \\n  let b = 2\\n  b }\", \"{ let a = {\\n  let b = 2\\n  b }\",\n\"{ \\\"#{f(let}\\\"; ok }\", \"{ \\\"#{let x}\\\"; ok }\",], block)"
 ---
 { let x }
@@ -85,7 +85,7 @@ expression: "cases(&[\"{ let x }\", \"{ let = 1\\n  ok }\", \"{ let X = }\", \"{
   let b = 2
   b }
   --> {ERROR; let b 2; => b}
-    PT0100 13..16 expected an expression, found `let`
+    PT0100 9..9 expected an expression, found `let`
 
 { let a = {
   let b = 2

@@ -1,0 +1,8 @@
+// PT0102: a closer with nothing to close.
+fn f() {
+  g(a, ], b)
+  )
+  ok()
+}
+}
+fn fine() {}

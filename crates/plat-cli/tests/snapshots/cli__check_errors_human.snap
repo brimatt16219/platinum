@@ -4,21 +4,21 @@ assertion_line: 100
 expression: out.stderr
 ---
 [PT0001] Error: unexpected character `$`
-   ╭─[ lex_errors.plat:1:13 ]
+   ╭─[ lex_errors.plat:2:15 ]
    │
- 1 │ let price = $5
-   │             ┬  
-   │             ╰── not valid Platinum syntax here
+ 2 │   let price = $5
+   │               ┬  
+   │               ╰── not valid Platinum syntax here
    │ 
    │ Note: for more information, run `plat explain PT0001`
 ───╯
 
 [PT0007] Error: unterminated string interpolation
-   ╭─[ lex_errors.plat:2:14 ]
+   ╭─[ lex_errors.plat:3:16 ]
    │
- 2 │ puts("total: #{n")
-   │              ─┬  
-   │               ╰── this `#{` is never closed; the string ends before it is closed
+ 3 │   puts("total: #{n")
+   │                ─┬  
+   │                 ╰── this `#{` is never closed; the string ends before it is closed
    │ 
    │ Note 1: close the interpolation with `}`; to write a literal `#{`, escape it as `\#{`
    │ 
@@ -26,11 +26,11 @@ expression: out.stderr
 ───╯
 
 [PT0005] Error: `2` is not a binary digit
-   ╭─[ lex_errors.plat:3:9 ]
+   ╭─[ lex_errors.plat:4:11 ]
    │
- 3 │ let x = 0b102
-   │         ──┬──  
-   │           ╰──── binary literals may only contain `0` and `1`
+ 4 │   let x = 0b102
+   │           ──┬──  
+   │             ╰──── binary literals may only contain `0` and `1`
    │ 
    │ Note: for more information, run `plat explain PT0005`
 ───╯

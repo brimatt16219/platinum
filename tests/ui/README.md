@@ -13,6 +13,7 @@ from this directory and compares the output with the file next to it: `foo.plat`
 | Folder | What it covers | Since |
 |---|---|---|
 | `lex/` | lexical errors (PT0001 to PT0099) and valid token forms | M0 |
+| `parse/` | syntax errors (PT0100 to PT0999), recovery, and valid programs | M1 |
 
 Start each `.plat` file with a comment saying what it tests and what the expected outcome is.
 
@@ -31,5 +32,5 @@ Start each `.plat` file with a comment saying what it tests and what the expecte
 
 - Every `.plat` has a matching `.diag.json`.
 - Every `.diag.json` has a matching `.plat` (no leftovers after a rename).
-- Every lexer code in the registry (`crates/plat-diag/src/codes.rs`) is produced by at least one test here.
+- Every lexing and parsing code in the registry (`crates/plat-diag/src/codes.rs`) is produced by at least one test here.
 - Files use LF line endings (`.gitattributes`), because diagnostics contain byte offsets.

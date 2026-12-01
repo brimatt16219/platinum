@@ -1,10 +1,11 @@
 ---
 source: crates/plat-syntax/src/parser/tests/items.rs
+assertion_line: 48
 expression: "cases(&[\"type Money = { cents: Int where self >= 0, ccy: Currency }\",\n\"type P = {\\n  x: Int,\\n  y: Int\\n}\", \"type Currency = USD | EUR | GBP\",\n\"type Shape =\\n  | Circle(radius: Float)\\n  | Rect(w: Float, h: Float)\",\n\"type Option[T] = Some(T) | None\", \"type Id = Id(Int)\", \"type One = | A\",\n\"type Money = Decimal\", \"type Cents = Int where self >= 0\",\n\"type NonEmpty[T] = List[T] where self.len > 0\", \"opaque type UserId = Int\",\n\"pub opaque type T = { a: Int }\", \"type F = fn(Int) -> Int\",])"
 ---
 type Money = { cents: Int where self >= 0, ccy: Currency }
 ----
-type Money record {cents:refined ccy:Currency}
+type Money record {cents:(Int where (>= self 0)) ccy:Currency}
 
 type P = {
   x: Int,
@@ -41,11 +42,11 @@ type Money alias Decimal
 
 type Cents = Int where self >= 0
 ----
-type Cents alias refined
+type Cents alias (Int where (>= self 0))
 
 type NonEmpty[T] = List[T] where self.len > 0
 ----
-type NonEmpty[T] alias refined
+type NonEmpty[T] alias (List[T] where (> (. self len) 0))
 
 opaque type UserId = Int
 ----

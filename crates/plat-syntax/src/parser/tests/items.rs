@@ -2,155 +2,19 @@
 
 use plat_diag::FileId;
 
-use super::blocks::show_block;
-use super::exprs::show;
-use super::shapes::{list, show_type};
 use super::source;
-use crate::ast::{
-    AttrArg, Attribute, ClauseKind, FnDecl, Generic, Item, ItemKind, Method, Param, TypeBody,
-};
+use crate::dump::dump;
 use crate::parser::parse;
-
-fn show_generics(generics: &[Generic]) -> String {
-    if generics.is_empty() {
-        return String::new();
-    }
-    let shown = list(generics, |g| {
-        let bounds: Vec<&str> = g.bounds.iter().map(|b| b.name.as_str()).collect();
-        match bounds.as_slice() {
-            [] => g.name.name.clone(),
-            _ => format!("{}:{}", g.name.name, bounds.join("+")),
-        }
-    });
-    format!("[{shown}]")
-}
-
-fn show_fn(f: &FnDecl) -> String {
-    let params = list(&f.params, |p| match p {
-        Param::SelfParam(_) => "self".into(),
-        Param::Named { name, ty } => format!("{}:{}", name.name, show_type(ty)),
-    });
-    let ret = f
-        .ret
-        .as_ref()
-        .map_or(String::new(), |t| format!(" -> {}", show_type(t)));
-    let clauses: String = f
-        .clauses
-        .iter()
-        .map(|c| match &c.kind {
-            ClauseKind::Needs(caps) => format!(" needs {}", list(caps, |c| c.name.clone())),
-            ClauseKind::Requires(e) => format!(" requires {}", show(e)),
-            ClauseKind::Ensures(e) => format!(" ensures {}", show(e)),
-        })
-        .collect();
-    let body = f
-        .body
-        .as_ref()
-        .map_or(String::new(), |b| format!(" {}", show_block(b)));
-    let generics = show_generics(&f.generics);
-    format!("fn {}{generics}({params}){ret}{clauses}{body}", f.name.name)
-}
-
-fn show_docs(docs: usize, attributes: &[Attribute]) -> String {
-    let mut out = match docs {
-        0 => String::new(),
-        n => format!("({n} docs) "),
-    };
-    for a in attributes {
-        let args = list(&a.args, |arg| match arg {
-            AttrArg::Name(n) => n.name.clone(),
-            AttrArg::Literal(l, _) => super::shapes::show_literal(l),
-        });
-        out.push_str(&format!("@{}({args}) ", a.name.name));
-    }
-    out
-}
-
-fn show_method(m: &Method) -> String {
-    let is_pub = if m.is_pub { "pub " } else { "" };
-    format!(
-        "{}{is_pub}{}",
-        show_docs(m.docs.len(), &m.attributes),
-        show_fn(&m.decl)
-    )
-}
-
-fn show_item(item: &Item) -> String {
-    let mut out = show_docs(item.docs.len(), &item.attributes);
-    if item.is_pub {
-        out.push_str("pub ");
-    }
-    let members = |fns: Vec<String>| fns.iter().map(|f| format!("\n    {f}")).collect::<String>();
-    out.push_str(&match &item.kind {
-        ItemKind::Import(i) => format!("import {}", list(&i.path, |p| p.name.clone())),
-        ItemKind::Fn(f) => show_fn(f),
-        ItemKind::Type(t) => {
-            let body = match &t.body {
-                TypeBody::Record(fields) => {
-                    let fields = list(fields, |f| format!("{}:{}", f.name.name, show_type(&f.ty)));
-                    format!("record {{{fields}}}")
-                }
-                TypeBody::Variants(variants) => {
-                    let variants = list(variants, |v| match v.fields.len() {
-                        0 => v.name.name.clone(),
-                        n => format!("{}/{n}", v.name.name),
-                    });
-                    format!("variants {variants}")
-                }
-                TypeBody::Alias(ty) => format!("alias {}", show_type(ty)),
-            };
-            let opaque = if t.is_opaque { "opaque " } else { "" };
-            format!(
-                "{opaque}type {}{} {body}",
-                t.name.name,
-                show_generics(&t.generics)
-            )
-        }
-        ItemKind::Trait(t) => {
-            let methods = members(t.methods.iter().map(show_method).collect());
-            format!(
-                "trait {}{}{methods}",
-                t.name.name,
-                show_generics(&t.generics)
-            )
-        }
-        ItemKind::Impl(i) => {
-            let target = i.target.as_ref().map_or(String::new(), |t| {
-                format!("{}[{}] for ", t.name.name, list(&t.args, show_type))
-            });
-            let methods = i.methods.iter().map(show_method);
-            let (generics, ty) = (show_generics(&i.generics), show_type(&i.for_type));
-            format!("impl{generics} {target}{ty}{}", members(methods.collect()))
-        }
-        ItemKind::Cap(c) => {
-            format!(
-                "cap {}{}",
-                c.name.name,
-                members(c.operations.iter().map(show_method).collect())
-            )
-        }
-        ItemKind::Const(c) => {
-            format!(
-                "const {}:{} {}",
-                c.name.name,
-                show_type(&c.ty),
-                show(&c.value)
-            )
-        }
-        ItemKind::Test(t) => format!("test {:?} {}", t.name, show_block(&t.body)),
-        ItemKind::Error => "ERROR".into(),
-    });
-    out
-}
 
 fn program(src: &str) -> String {
     let file = source(src);
     let parsed = parse(FileId(0), &file);
-    let mut out: Vec<String> = parsed.program.items.iter().map(show_item).collect();
+    let mut out = vec![dump(&parsed.program)];
     for d in &parsed.diagnostics {
         let at = file.line_col(d.primary.span.start);
         out.push(format!("  {} {}:{} {}", d.code, at.line, at.col, d.message));
     }
+    out.retain(|line| !line.is_empty());
     out.join("\n")
 }
 

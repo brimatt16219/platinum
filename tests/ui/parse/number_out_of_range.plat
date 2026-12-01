@@ -1,0 +1,7 @@
+// PT0105: values that a Decimal or Float cannot hold. An Int has no limit.
+fn f() {
+  let rate = 0.00000000000000000000000000001
+  let huge = 1e999f
+  let tiny = 1e-999f
+  let fine = 123456789012345678901234567890123456789012345678901234567890
+}

@@ -4,20 +4,20 @@
       "code": "PT0008",
       "docs": "plat explain PT0008",
       "fixes": [],
-      "message": "`yield` is reserved for future use",
+      "message": "`async` is reserved for future use",
       "notes": [],
       "primary": {
         "end": {
-          "col": 10,
+          "col": 9,
           "line": 3,
-          "offset": 109
+          "offset": 108
         },
         "file": "lex/reserved_keyword.plat",
         "label": "reserved word used as a name",
         "start": {
-          "col": 5,
+          "col": 4,
           "line": 3,
-          "offset": 104
+          "offset": 103
         }
       },
       "secondary": [],
@@ -27,20 +27,20 @@
       "code": "PT0008",
       "docs": "plat explain PT0008",
       "fixes": [],
-      "message": "`async` is reserved for future use",
+      "message": "`yield` is reserved for future use",
       "notes": [],
       "primary": {
         "end": {
-          "col": 9,
+          "col": 12,
           "line": 4,
-          "offset": 122
+          "offset": 124
         },
         "file": "lex/reserved_keyword.plat",
         "label": "reserved word used as a name",
         "start": {
-          "col": 4,
+          "col": 7,
           "line": 4,
-          "offset": 117
+          "offset": 119
         }
       },
       "secondary": [],
@@ -54,16 +54,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 20,
+          "col": 22,
           "line": 5,
-          "offset": 147
+          "offset": 150
         },
         "file": "lex/reserved_keyword.plat",
         "label": "reserved word used as a name",
         "start": {
-          "col": 10,
+          "col": 12,
           "line": 5,
-          "offset": 137
+          "offset": 140
         }
       },
       "secondary": [],
@@ -77,16 +77,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 29,
+          "col": 31,
           "line": 5,
-          "offset": 156
+          "offset": 159
         },
         "file": "lex/reserved_keyword.plat",
         "label": "reserved word used as a name",
         "start": {
-          "col": 23,
+          "col": 25,
           "line": 5,
-          "offset": 150
+          "offset": 153
         }
       },
       "secondary": [],

@@ -10,16 +10,16 @@
       ],
       "primary": {
         "end": {
-          "col": 16,
-          "line": 3,
-          "offset": 158
+          "col": 18,
+          "line": 4,
+          "offset": 172
         },
         "file": "lex/unterminated_interpolation.plat",
         "label": "this `#{` is never closed; the string ends before it is closed",
         "start": {
-          "col": 14,
-          "line": 3,
-          "offset": 156
+          "col": 16,
+          "line": 4,
+          "offset": 170
         }
       },
       "secondary": [],
@@ -35,16 +35,16 @@
       ],
       "primary": {
         "end": {
-          "col": 14,
-          "line": 4,
-          "offset": 175
+          "col": 16,
+          "line": 5,
+          "offset": 191
         },
         "file": "lex/unterminated_interpolation.plat",
         "label": "this `#{` is never closed; the line ends before it is closed",
         "start": {
-          "col": 12,
-          "line": 4,
-          "offset": 173
+          "col": 14,
+          "line": 5,
+          "offset": 189
         }
       },
       "secondary": [],

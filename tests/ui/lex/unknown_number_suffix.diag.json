@@ -10,16 +10,16 @@
       ],
       "primary": {
         "end": {
-          "col": 13,
-          "line": 2,
-          "offset": 91
+          "col": 15,
+          "line": 3,
+          "offset": 105
         },
         "file": "lex/unknown_number_suffix.plat",
         "label": "not a valid suffix",
         "start": {
-          "col": 11,
-          "line": 2,
-          "offset": 89
+          "col": 13,
+          "line": 3,
+          "offset": 103
         }
       },
       "secondary": [],
@@ -33,16 +33,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 15,
-          "line": 3,
-          "offset": 106
+          "col": 17,
+          "line": 4,
+          "offset": 122
         },
         "file": "lex/unknown_number_suffix.plat",
         "label": "sized integer suffixes only apply to whole numbers",
         "start": {
-          "col": 12,
-          "line": 3,
-          "offset": 103
+          "col": 14,
+          "line": 4,
+          "offset": 119
         }
       },
       "secondary": [],
@@ -58,16 +58,16 @@
       ],
       "primary": {
         "end": {
-          "col": 13,
-          "line": 4,
-          "offset": 119
+          "col": 15,
+          "line": 5,
+          "offset": 137
         },
         "file": "lex/unknown_number_suffix.plat",
         "label": "not a valid suffix",
         "start": {
-          "col": 10,
-          "line": 4,
-          "offset": 116
+          "col": 12,
+          "line": 5,
+          "offset": 134
         }
       },
       "secondary": [],
@@ -83,16 +83,16 @@
       ],
       "primary": {
         "end": {
-          "col": 13,
-          "line": 5,
-          "offset": 132
+          "col": 15,
+          "line": 6,
+          "offset": 152
         },
         "file": "lex/unknown_number_suffix.plat",
         "label": "not a valid suffix",
         "start": {
-          "col": 12,
-          "line": 5,
-          "offset": 131
+          "col": 14,
+          "line": 6,
+          "offset": 151
         }
       },
       "secondary": [],

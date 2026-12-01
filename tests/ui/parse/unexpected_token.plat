@@ -1,0 +1,13 @@
+// PT0100: the parser needed something else. A missing piece is reported where
+// it belongs, and each declaration is checked on its own.
+import std.list map
+import std.
+fn f(x) -> Int { x }
+fn g() -> { 1 }
+type A =
+fn h() {
+  let = 1
+  let y 2
+  if { a }
+  match x { A 1, B => 2 }
+}

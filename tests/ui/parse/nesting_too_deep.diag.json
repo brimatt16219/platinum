@@ -1,0 +1,33 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0103",
+      "docs": "plat explain PT0103",
+      "fixes": [],
+      "message": "nesting is deeper than 128 levels",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 131,
+          "line": 3,
+          "offset": 192
+        },
+        "file": "parse/nesting_too_deep.plat",
+        "label": "too deep",
+        "start": {
+          "col": 130,
+          "line": 3,
+          "offset": 191
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 1,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

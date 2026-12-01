@@ -10,16 +10,16 @@
       ],
       "primary": {
         "end": {
-          "col": 21,
-          "line": 2,
-          "offset": 97
+          "col": 23,
+          "line": 3,
+          "offset": 111
         },
         "file": "lex/invalid_escape.plat",
         "label": "not a valid escape",
         "start": {
-          "col": 19,
-          "line": 2,
-          "offset": 95
+          "col": 21,
+          "line": 3,
+          "offset": 109
         }
       },
       "secondary": [],
@@ -33,62 +33,62 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 18,
-          "line": 3,
-          "offset": 121
-        },
-        "file": "lex/invalid_escape.plat",
-        "label": "invalid Unicode escape",
-        "start": {
-          "col": 14,
-          "line": 3,
-          "offset": 117
-        }
-      },
-      "secondary": [],
-      "severity": "error"
-    },
-    {
-      "code": "PT0004",
-      "docs": "plat explain PT0004",
-      "fixes": [],
-      "message": "not a valid Unicode scalar value (surrogates and values above 10FFFF are not allowed)",
-      "notes": [],
-      "primary": {
-        "end": {
-          "col": 26,
+          "col": 20,
           "line": 4,
-          "offset": 148
-        },
-        "file": "lex/invalid_escape.plat",
-        "label": "invalid Unicode escape",
-        "start": {
-          "col": 18,
-          "line": 4,
-          "offset": 140
-        }
-      },
-      "secondary": [],
-      "severity": "error"
-    },
-    {
-      "code": "PT0004",
-      "docs": "plat explain PT0004",
-      "fixes": [],
-      "message": "not a valid Unicode scalar value (surrogates and values above 10FFFF are not allowed)",
-      "notes": [],
-      "primary": {
-        "end": {
-          "col": 26,
-          "line": 5,
-          "offset": 175
+          "offset": 137
         },
         "file": "lex/invalid_escape.plat",
         "label": "invalid Unicode escape",
         "start": {
           "col": 16,
+          "line": 4,
+          "offset": 133
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0004",
+      "docs": "plat explain PT0004",
+      "fixes": [],
+      "message": "not a valid Unicode scalar value (surrogates and values above 10FFFF are not allowed)",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 28,
           "line": 5,
-          "offset": 165
+          "offset": 166
+        },
+        "file": "lex/invalid_escape.plat",
+        "label": "invalid Unicode escape",
+        "start": {
+          "col": 20,
+          "line": 5,
+          "offset": 158
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0004",
+      "docs": "plat explain PT0004",
+      "fixes": [],
+      "message": "not a valid Unicode scalar value (surrogates and values above 10FFFF are not allowed)",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 28,
+          "line": 6,
+          "offset": 195
+        },
+        "file": "lex/invalid_escape.plat",
+        "label": "invalid Unicode escape",
+        "start": {
+          "col": 18,
+          "line": 6,
+          "offset": 185
         }
       },
       "secondary": [],
@@ -102,16 +102,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 19,
-          "line": 6,
-          "offset": 195
+          "col": 21,
+          "line": 7,
+          "offset": 217
         },
         "file": "lex/invalid_escape.plat",
         "label": "write Unicode escapes as `\\u{1F600}`",
         "start": {
-          "col": 17,
-          "line": 6,
-          "offset": 193
+          "col": 19,
+          "line": 7,
+          "offset": 215
         }
       },
       "secondary": [],

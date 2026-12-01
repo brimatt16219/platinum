@@ -1,0 +1,9 @@
+// PT0106: places where a string must be known at compile time.
+fn f(name: String) {
+  match name {
+    "user #{id}" => found(),
+    _ => missing(),
+  }
+  assert ok, "because #{why}"
+}
+test "adds #{n}" {}

@@ -1,0 +1,85 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0105",
+      "docs": "plat explain PT0105",
+      "fixes": [],
+      "message": "number literal cannot be represented",
+      "notes": [
+        "a Decimal holds about 28 digits, exactly"
+      ],
+      "primary": {
+        "end": {
+          "col": 45,
+          "line": 3,
+          "offset": 129
+        },
+        "file": "parse/number_out_of_range.plat",
+        "label": "this value does not fit its type",
+        "start": {
+          "col": 14,
+          "line": 3,
+          "offset": 98
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0105",
+      "docs": "plat explain PT0105",
+      "fixes": [],
+      "message": "number literal cannot be represented",
+      "notes": [
+        "a Float ranges from about 5e-324 to 1.8e308"
+      ],
+      "primary": {
+        "end": {
+          "col": 20,
+          "line": 4,
+          "offset": 149
+        },
+        "file": "parse/number_out_of_range.plat",
+        "label": "this value does not fit its type",
+        "start": {
+          "col": 14,
+          "line": 4,
+          "offset": 143
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0105",
+      "docs": "plat explain PT0105",
+      "fixes": [],
+      "message": "number literal cannot be represented",
+      "notes": [
+        "a Float ranges from about 5e-324 to 1.8e308"
+      ],
+      "primary": {
+        "end": {
+          "col": 21,
+          "line": 5,
+          "offset": 170
+        },
+        "file": "parse/number_out_of_range.plat",
+        "label": "this value does not fit its type",
+        "start": {
+          "col": 14,
+          "line": 5,
+          "offset": 163
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 3,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

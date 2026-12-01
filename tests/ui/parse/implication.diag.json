@@ -1,0 +1,35 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0110",
+      "docs": "plat explain PT0110",
+      "fixes": [],
+      "message": "`=>` is only an operator in contracts",
+      "notes": [
+        "use `!a || b` for \"a implies b\" in ordinary code"
+      ],
+      "primary": {
+        "end": {
+          "col": 15,
+          "line": 6,
+          "offset": 123
+        },
+        "file": "parse/implication.plat",
+        "label": "not allowed here",
+        "start": {
+          "col": 13,
+          "line": 6,
+          "offset": 121
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 1,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

@@ -1,0 +1,69 @@
+// Every kind of declaration and statement. Expected: no diagnostics.
+import std.test
+import std.list as l { map, filter }
+
+/// A doc comment.
+#[derive(Eq, Show)]
+pub type Money = { cents: Int where self >= 0, ccy: Currency }
+type Shape =
+  | Circle(radius: Float)
+  | Rect(w: Float, h: Float)
+opaque type UserId = Int
+type NonEmpty[T] = List[T] where self.len > 0
+const FEE: Int = 1
+
+trait Show {
+  /// How to show it.
+  fn show(self) -> String
+  fn twice(self) -> String { self.show + self.show }
+}
+
+cap Gateway {
+  fn refund(id: Int, amt: Money) -> Result[Refund, Down | Timeout(after: Int)]
+}
+
+impl[T: Show] Show for List[T] {
+  fn show(self) -> String { "list" }
+}
+
+pub fn f[T, U: Ord + Show](xs: List[T], g: fn(T) -> U needs Net, b: block(T) -> U)
+  -> Result[(T, U), NotFound]
+  needs Net, Clock
+  requires xs.len > 0 => ok
+  ensures result.ok?
+{
+  var i = 0
+  while i < xs.len
+    invariant i >= 0
+  {
+    i += 1
+    if i == 3 { continue } else if i == 4 { break }
+  }
+  for (k, v) in pairs.reverse { rows[k].total = v }
+  let total = xs
+    .reject { |x| x.paid? }
+    .map(|x| x.amount)
+    .sum
+  let m2 = Money { ..m, cents: -total }
+  assert m2.cents <= 0, "negative"
+  let text = """
+    #{name}: #{match s { Circle(r) => r, _ => 0.0f }}
+    """
+  match n {
+    -1 | 0 => return Err(NotFound),
+    1..=9 if odd?(n) => { log(n) }
+    [first, ..rest] => first |> show(rest),
+    Money { cents, .. } => (),
+    _ => retry(3) { Http.get("/me")? },
+  }
+  handle Gateway with Fake { up?: true } {
+    scope {
+      let a = spawn Gateway.refund(1, m2)
+      a.await?
+    }
+  }
+}
+
+test "it works" {
+  assert f([1], fn(x: Int) -> Int { x }) == Ok(1)
+}

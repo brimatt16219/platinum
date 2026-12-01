@@ -2,107 +2,12 @@
 
 use plat_diag::FileId;
 
-use super::exprs::show;
-use super::shapes::{list, run, show_pattern, show_type, with_compiler_stack};
+use super::shapes::{run, with_compiler_stack};
 use super::source;
-use crate::ast::{Arm, Block, BlockArg, Expr, Place, PlaceStep, Stmt, StmtKind};
+use crate::ast::Block;
+use crate::dump::{show_block, show_expr as show};
 use crate::lexer::lex;
 use crate::parser::{PResult, Parser, parse};
-
-pub(super) fn show_block(b: &Block) -> String {
-    let stmts: Vec<String> = b.stmts.iter().map(show_stmt).collect();
-    let stmts = stmts.join("; ");
-    match (&b.tail, stmts.as_str()) {
-        (None, _) => format!("{{{stmts}}}"),
-        (Some(tail), "") => format!("{{=> {}}}", show(tail)),
-        (Some(tail), _) => format!("{{{stmts}; => {}}}", show(tail)),
-    }
-}
-
-pub(super) fn show_block_arg(b: &BlockArg) -> String {
-    let params = list(&b.params, |p| p.name.name.clone());
-    format!("[{params}]{}", show_block(&b.body))
-}
-
-pub(super) fn show_arm(arm: &Arm) -> String {
-    let guard = arm
-        .guard
-        .as_ref()
-        .map_or(String::new(), |g| format!(" if {}", show(g)));
-    format!(
-        "<{}{guard} -> {}>",
-        show_pattern(&arm.pattern),
-        show(&arm.body)
-    )
-}
-
-fn show_place(p: &Place) -> String {
-    p.path
-        .iter()
-        .fold(p.root.name.clone(), |shown, step| match step {
-            PlaceStep::Field(f) => format!("{shown}.{}", f.name),
-            PlaceStep::Index(i) => format!("{shown}[{}]", show(i)),
-        })
-}
-
-fn show_stmt(s: &Stmt) -> String {
-    let ty = |ty: &Option<crate::ast::Type>| {
-        ty.as_ref()
-            .map_or(String::new(), |t| format!(":{}", show_type(t)))
-    };
-    let invariants = |list: &[Expr]| {
-        list.iter()
-            .map(|e| format!(" inv {}", show(e)))
-            .collect::<String>()
-    };
-    match &s.kind {
-        StmtKind::Let {
-            pattern,
-            ty: t,
-            value,
-        } => {
-            format!("let {}{} {}", show_pattern(pattern), ty(t), show(value))
-        }
-        StmtKind::Var { name, ty: t, value } => {
-            format!("var {}{} {}", name.name, ty(t), show(value))
-        }
-        StmtKind::Assign { place, op, value } => {
-            format!("{} {op:?} {}", show_place(place), show(value))
-        }
-        StmtKind::While {
-            cond,
-            invariants: inv,
-            body,
-        } => {
-            format!(
-                "while {}{} {}",
-                show(cond),
-                invariants(inv),
-                show_block(body)
-            )
-        }
-        StmtKind::For {
-            pattern,
-            iter,
-            invariants: inv,
-            body,
-        } => {
-            let pattern = show_pattern(pattern);
-            format!(
-                "for {pattern} {}{} {}",
-                show(iter),
-                invariants(inv),
-                show_block(body)
-            )
-        }
-        StmtKind::Assert { cond, message } => match message {
-            Some(m) => format!("assert {} {m:?}", show(cond)),
-            None => format!("assert {}", show(cond)),
-        },
-        StmtKind::Expr(e) => show(e),
-        StmtKind::Error => "ERROR".into(),
-    }
-}
 
 fn block(src: &str) -> String {
     run(src, |p| p.parse_block(), show_block)

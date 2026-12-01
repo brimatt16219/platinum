@@ -1,0 +1,79 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0102",
+      "docs": "plat explain PT0102",
+      "fixes": [],
+      "message": "unmatched `]`",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 9,
+          "line": 3,
+          "offset": 60
+        },
+        "file": "parse/unmatched_delimiter.plat",
+        "label": "nothing is open here",
+        "start": {
+          "col": 8,
+          "line": 3,
+          "offset": 59
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0102",
+      "docs": "plat explain PT0102",
+      "fixes": [],
+      "message": "unmatched `)`",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 4,
+          "line": 4,
+          "offset": 68
+        },
+        "file": "parse/unmatched_delimiter.plat",
+        "label": "nothing is open here",
+        "start": {
+          "col": 3,
+          "line": 4,
+          "offset": 67
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0102",
+      "docs": "plat explain PT0102",
+      "fixes": [],
+      "message": "unmatched `}`",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 2,
+          "line": 7,
+          "offset": 79
+        },
+        "file": "parse/unmatched_delimiter.plat",
+        "label": "nothing is open here",
+        "start": {
+          "col": 1,
+          "line": 7,
+          "offset": 78
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 3,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

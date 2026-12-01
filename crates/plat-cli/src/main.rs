@@ -1,7 +1,7 @@
 //! # plat: the Platinum command-line tool
 //!
 //! A thin layer over the compiler crates. Its job is to read arguments, call
-//! into the compiler (only the lexer, as of M0), and hand the resulting
+//! into the compiler (the lexer and parser so far), and hand the resulting
 //! diagnostics to a renderer: JSON on stdout with `--json`, human-readable
 //! reports on stderr otherwise.
 //!
@@ -51,7 +51,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Check files for errors without running them (M0: lexical errors only).
+    /// Check files for errors without running them (so far: syntax errors).
     Check {
         /// The `.plat` files to check.
         #[arg(required = true)]
@@ -97,7 +97,27 @@ impl ColorChoice {
     }
 }
 
+/// Stack for the compiler. The parser's limits are chosen to fit in it, and the
+/// main thread on Windows has only 1 MB (DECISIONS D-31).
+const STACK_SIZE: usize = 16 * 1024 * 1024;
+
 fn main() -> ExitCode {
+    let compiler = std::thread::Builder::new()
+        .name("compiler".into())
+        .stack_size(STACK_SIZE)
+        .spawn(run);
+    match compiler.map(|thread| thread.join()) {
+        Ok(Ok(code)) => code,
+        // A panic is a compiler bug. Rust has already printed it.
+        Ok(Err(_)) => ExitCode::from(101),
+        Err(e) => {
+            eprintln!("error: cannot start the compiler thread: {e}");
+            ExitCode::from(EXIT_USAGE)
+        }
+    }
+}
+
+fn run() -> ExitCode {
     // On bad arguments `parse` prints a message and exits with code 2.
     let cli = Cli::parse();
     let color = cli.color.enabled();

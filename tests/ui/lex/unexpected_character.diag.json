@@ -8,16 +8,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 14,
-          "line": 3,
-          "offset": 142
+          "col": 16,
+          "line": 4,
+          "offset": 156
         },
         "file": "lex/unexpected_character.plat",
         "label": "not valid Platinum syntax here",
         "start": {
-          "col": 13,
-          "line": 3,
-          "offset": 141
+          "col": 15,
+          "line": 4,
+          "offset": 155
         }
       },
       "secondary": [],
@@ -31,16 +31,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 16,
-          "line": 4,
-          "offset": 159
+          "col": 18,
+          "line": 5,
+          "offset": 175
         },
         "file": "lex/unexpected_character.plat",
         "label": "not valid Platinum syntax here",
         "start": {
-          "col": 14,
-          "line": 4,
-          "offset": 157
+          "col": 16,
+          "line": 5,
+          "offset": 173
         }
       },
       "secondary": [],
@@ -56,16 +56,16 @@
       ],
       "primary": {
         "end": {
-          "col": 10,
-          "line": 5,
-          "offset": 173
+          "col": 12,
+          "line": 6,
+          "offset": 191
         },
         "file": "lex/unexpected_character.plat",
         "label": "not valid Platinum syntax here",
         "start": {
-          "col": 9,
-          "line": 5,
-          "offset": 170
+          "col": 11,
+          "line": 6,
+          "offset": 188
         }
       },
       "secondary": [],
@@ -81,16 +81,16 @@
       ],
       "primary": {
         "end": {
-          "col": 13,
-          "line": 5,
-          "offset": 178
+          "col": 15,
+          "line": 6,
+          "offset": 196
         },
         "file": "lex/unexpected_character.plat",
         "label": "not valid Platinum syntax here",
         "start": {
-          "col": 12,
-          "line": 5,
-          "offset": 175
+          "col": 14,
+          "line": 6,
+          "offset": 193
         }
       },
       "secondary": [],
@@ -106,16 +106,16 @@
       ],
       "primary": {
         "end": {
-          "col": 9,
-          "line": 6,
-          "offset": 188
+          "col": 11,
+          "line": 7,
+          "offset": 208
         },
         "file": "lex/unexpected_character.plat",
         "label": "not valid Platinum syntax here",
         "start": {
-          "col": 8,
-          "line": 6,
-          "offset": 186
+          "col": 10,
+          "line": 7,
+          "offset": 206
         }
       },
       "secondary": [],

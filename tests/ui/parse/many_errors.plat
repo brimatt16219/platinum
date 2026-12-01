@@ -1,0 +1,16 @@
+// One run reports every mistake, and the valid code in between is unaffected.
+import std.list as Map
+type Money = { cents Int, ccy: Currency }
+impl Show for Money {
+  fn show(self -> String { "x" }
+  fn 1() {}
+  fn ok(self) {}
+}
+pub fn main() needs console {
+  x
+}
+fn last() {
+  let a = 1 +
+  let b = $
+  c d
+}

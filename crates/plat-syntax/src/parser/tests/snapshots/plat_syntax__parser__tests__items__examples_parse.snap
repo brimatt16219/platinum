@@ -1,18 +1,19 @@
 ---
 source: crates/plat-syntax/src/parser/tests/items.rs
+assertion_line: 170
 expression: all
 ---
 === bank.plat
-type Account record {id:Int balance:refined open?:Bool}
-pub fn deposit(acct:Account amt:refined) -> Account requires (. acct open?) ensures (== (. result balance) (+ (. acct balance) amt)) {=> Account{..acct balance:(+ (. acct balance) amt)}}
-pub fn withdraw(acct:Account amt:refined) -> Result[Account (or Closed Insufficient)] ensures (=> (. result ok?) (== (. (. result unwrap) balance) (- (. acct balance) amt))) {(if (! (. acct open?)) {=> (return (call Err Closed))}); (if (> amt (. acct balance)) {=> (return (call Err Insufficient))}); => (call Ok Account{..acct balance:(- (. acct balance) amt)})}
-(1 docs) pub fn transfer(from:Account to:Account amt:refined) -> Result[(tuple Account Account) (or Closed Insufficient)] requires (. to open?) ensures (=> (. result ok?) (== (+ (. (. (. result unwrap) 0) balance) (. (. (. result unwrap) 1) balance)) (+ (. from balance) (. to balance)))) {let f (? (call withdraw from amt)); let t (call deposit to amt); => (call Ok (tuple f t))}
+type Account record {id:Int balance:(Int where (>= self 0)) open?:Bool}
+pub fn deposit(acct:Account amt:(Int where (> self 0))) -> Account requires (. acct open?) ensures (== (. result balance) (+ (. acct balance) amt)) {=> Account{..acct balance:(+ (. acct balance) amt)}}
+pub fn withdraw(acct:Account amt:(Int where (> self 0))) -> Result[Account (or Closed Insufficient)] ensures (=> (. result ok?) (== (. (. result unwrap) balance) (- (. acct balance) amt))) {(if (! (. acct open?)) {=> (return (call Err Closed))}); (if (> amt (. acct balance)) {=> (return (call Err Insufficient))}); => (call Ok Account{..acct balance:(- (. acct balance) amt)})}
+(1 docs) pub fn transfer(from:Account to:Account amt:(Int where (> self 0))) -> Result[(tuple Account Account) (or Closed Insufficient)] requires (. to open?) ensures (=> (. result ok?) (== (+ (. (. (. result unwrap) 0) balance) (. (. (. result unwrap) 1) balance)) (+ (. from balance) (. to balance)))) {let f (? (call withdraw from amt)); let t (call deposit to amt); => (call Ok (tuple f t))}
 (1 docs) pub fn total_balance(accts:List[Account]) -> Int ensures (>= result 0) {var sum 0; var i 0; while (< i (. accts len)) inv (>= i 0) inv (>= sum 0) {sum Add (. (index accts i) balance); i Add 1}; => sum}
 
 === bank_fee.plat
 const FEE:Int 1
-type Account record {id:Int balance:refined open?:Bool}
-pub fn withdraw_with_fee(acct:Account amt:refined) -> Result[Account Insufficient] {(if (> amt (. acct balance)) {=> (return (call Err Insufficient))}); => (call Ok Account{..acct balance:(- (- (. acct balance) amt) FEE)})}
+type Account record {id:Int balance:(Int where (>= self 0)) open?:Bool}
+pub fn withdraw_with_fee(acct:Account amt:(Int where (> self 0))) -> Result[Account Insufficient] {(if (> amt (. acct balance)) {=> (return (call Err Insufficient))}); => (call Ok Account{..acct balance:(- (- (. acct balance) amt) FEE)})}
 
 === missing_needs.plat
 pub fn greet(name:String) {=> (call puts (str "hi " name))}
@@ -36,9 +37,9 @@ fn main() needs Console {let name "Platinum"; => (call puts (str "Hello from " n
 
 === refund.plat
 @derive(Eq Show) type Currency variants USD EUR GBP
-@derive(Eq Show) type Money record {cents:refined ccy:Currency}
+@derive(Eq Show) type Money record {cents:(Int where (>= self 0)) ccy:Currency}
 @derive(Eq Show) opaque type PaymentId alias String
-type Payment record {id:PaymentId amount:Money refunded:refined closed?:Bool}
+type Payment record {id:PaymentId amount:Money refunded:(Int where (>= self 0)) closed?:Bool}
 @derive(Eq Show) type Refund record {payment:PaymentId amount:Money}
 cap Gateway
     fn refund(id:PaymentId amt:Money) -> Result[Refund GatewayDown]
@@ -46,7 +47,7 @@ cap Gateway
 type FakeGateway record {up?:Bool}
 impl Gateway[] for FakeGateway
     fn refund(self id:PaymentId amt:Money) -> Result[Refund GatewayDown] {=> (if (. self up?) {=> (call Ok Refund{payment:id amount:amt})} else {=> (call Err GatewayDown)})}
-fn sample(cents:refined) -> Payment {=> Payment{id:(call PaymentId "pay_123") amount:Money{cents ccy:USD} refunded:0 closed?:false}}
+fn sample(cents:(Int where (>= self 0))) -> Payment {=> Payment{id:(call PaymentId "pay_123") amount:Money{cents ccy:USD} refunded:0 closed?:false}}
 test "partial refund succeeds" {=> (handle Gateway FakeGateway{up?:true} {let r (call refund (call sample 5000) Money{cents:1000 ccy:USD}); assert (. r ok?)})}
 test "cannot refund more than paid" {=> (handle Gateway FakeGateway{up?:true} {assert (== (call refund (call sample 5000) Money{cents:5001 ccy:USD}) (call Err OverLimit))})}
 test "gateway outage is reported, not thrown" {=> (handle Gateway FakeGateway{up?:false} {assert (== (call refund (call sample 5000) Money{cents:10 ccy:USD}) (call Err GatewayDown))})}

@@ -1,3 +1,5 @@
-let price = $5
-puts("total: #{n")
-let x = 0b102
+fn main() needs Console {
+  let price = $5
+  puts("total: #{n")
+  let x = 0b102
+}

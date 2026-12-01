@@ -1,0 +1,11 @@
+// PT0101: something is never closed. A keyword that starts a declaration or a
+// statement shows where it should have been, so nothing after it is lost.
+import std.list { map, filter
+fn f() {
+  g(1, 2
+  let x = [3, (4]
+  h(x[0)
+}
+fn unclosed_body() {
+  let y = 1
+fn fine() {}

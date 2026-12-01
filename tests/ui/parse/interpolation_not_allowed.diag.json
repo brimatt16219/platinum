@@ -1,0 +1,79 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0106",
+      "docs": "plat explain PT0106",
+      "fixes": [],
+      "message": "interpolation is not allowed here",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 11,
+          "line": 4,
+          "offset": 110
+        },
+        "file": "parse/interpolation_not_allowed.plat",
+        "label": "this must be a plain string",
+        "start": {
+          "col": 5,
+          "line": 4,
+          "offset": 104
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0106",
+      "docs": "plat explain PT0106",
+      "fixes": [],
+      "message": "interpolation is not allowed here",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 23,
+          "line": 7,
+          "offset": 175
+        },
+        "file": "parse/interpolation_not_allowed.plat",
+        "label": "this must be a plain string",
+        "start": {
+          "col": 14,
+          "line": 7,
+          "offset": 166
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0106",
+      "docs": "plat explain PT0106",
+      "fixes": [],
+      "message": "interpolation is not allowed here",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 12,
+          "line": 9,
+          "offset": 196
+        },
+        "file": "parse/interpolation_not_allowed.plat",
+        "label": "this must be a plain string",
+        "start": {
+          "col": 6,
+          "line": 9,
+          "offset": 190
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 3,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

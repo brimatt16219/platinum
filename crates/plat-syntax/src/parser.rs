@@ -49,7 +49,6 @@
 //!   a token itself. Otherwise bad input could make the parser run forever.
 
 use std::cell::Cell;
-use std::collections::HashSet;
 
 use plat_diag::{Code, Diagnostic, DiagnosticBag, FileId, SourceFile, Span, codes};
 
@@ -153,9 +152,9 @@ struct Parser<'src> {
     diagnostics: DiagnosticBag,
     /// Where the last error was reported, to allow one per position.
     last_error_pos: Option<usize>,
-    /// Offsets the lexer already reported. A parser error at the same place is
-    /// a consequence of it.
-    lexer_errors: HashSet<u32>,
+    /// What the lexer already reported, and where. A parser error at the same
+    /// place is a consequence of it.
+    lexer_errors: Vec<(u32, Code)>,
     /// Current nesting depth. See `nested`.
     depth: u32,
     /// The deepest point, measured from the top of the tree, of what `nested`
@@ -174,7 +173,10 @@ impl<'src> Parser<'src> {
     fn new(file: FileId, src: &'src str, lexed: &Lexed) -> Parser<'src> {
         let tokens = lexed.tokens.clone();
         debug_assert_eq!(tokens.last().map(|t| t.kind), Some(TokenKind::Eof));
-        let lexer_errors = lexed.diagnostics.iter().map(|d| d.primary.span.start);
+        let lexer_errors = lexed
+            .diagnostics
+            .iter()
+            .map(|d| (d.primary.span.start, d.code));
         Parser {
             file,
             src,
@@ -286,9 +288,11 @@ impl<'src> Parser<'src> {
     // --- Errors --------------------------------------------------------
 
     /// Adds a diagnostic, unless this place already has one: from the parser
-    /// at this token, or from the lexer at the same offset.
+    /// at this token, or from the lexer within the same text.
     fn report(&mut self, diagnostic: Diagnostic) -> Reported {
-        let known_to_lexer = self.lexer_errors.contains(&diagnostic.primary.span.start);
+        let span = diagnostic.primary.span;
+        let mut lexer_errors = self.lexer_errors.iter();
+        let known_to_lexer = lexer_errors.any(|&(at, _)| at == span.start || span.contains(at));
         if self.last_error_pos != Some(self.pos) && !known_to_lexer {
             self.diagnostics.push(diagnostic);
         }
@@ -312,7 +316,8 @@ impl<'src> Parser<'src> {
     /// Where to point when something was expected: at the wrong token, or, if
     /// it is missing, right after the last token, which is where it belongs.
     fn expected_span(&self) -> Span {
-        if self.at_gap() {
+        let next_stmt = blocks::starts_only_stmt(self.peek_kind()) && self.on_new_line();
+        if self.at_gap() || next_stmt {
             Span::point(self.file, self.prev_end())
         } else {
             self.peek().span
@@ -437,12 +442,18 @@ impl<'src> Parser<'src> {
         let opener = self.expect(open)?;
         self.inside(close, |p| {
             let mut elements = Vec::new();
+            // In `fn f(a: A -> B {`, the `->` is reported because `,` or `)` was
+            // expected. Reporting the missing `)` again would add nothing.
+            let mut reported_separator = false;
             loop {
                 p.skip_newlines();
                 if p.eat(close) {
                     return Ok(elements);
                 }
                 if p.at_list_end() {
+                    if reported_separator {
+                        return Err(Reported(()));
+                    }
                     return Err(p.unclosed(opener));
                 }
 
@@ -460,6 +471,7 @@ impl<'src> Parser<'src> {
                         continue;
                     }
                     p.expected(&format!("`,` or {}", close.describe()));
+                    reported_separator = true;
                 } else {
                     elements.extend(placeholder(start));
                 }
@@ -597,6 +609,16 @@ impl<'src> Parser<'src> {
     }
 
     fn unclosed(&mut self, opener: Token) -> Reported {
+        // In `puts("hello)` the string swallowed the `)`, and the lexer has
+        // reported the string.
+        let here = self.peek().span.start;
+        let swallowed = self.lexer_errors.iter().any(|&(at, code)| {
+            code == codes::UNTERMINATED_STRING && opener.span.start < at && at < here
+        });
+        if swallowed {
+            self.last_error_pos = Some(self.pos);
+            return Reported(());
+        }
         let gave_up = self.expected_span();
         self.report(
             Diagnostic::error(

@@ -1,0 +1,85 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0107",
+      "docs": "plat explain PT0107",
+      "fixes": [],
+      "message": "comparisons cannot be chained",
+      "notes": [
+        "write `a < b && b < c` to compare both"
+      ],
+      "primary": {
+        "end": {
+          "col": 20,
+          "line": 3,
+          "offset": 81
+        },
+        "file": "parse/chained_operator.plat",
+        "label": "this would compare the result of a comparison",
+        "start": {
+          "col": 18,
+          "line": 3,
+          "offset": 79
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0107",
+      "docs": "plat explain PT0107",
+      "fixes": [],
+      "message": "comparisons cannot be chained",
+      "notes": [
+        "write `a < b && b < c` to compare both"
+      ],
+      "primary": {
+        "end": {
+          "col": 20,
+          "line": 4,
+          "offset": 105
+        },
+        "file": "parse/chained_operator.plat",
+        "label": "this would compare the result of a comparison",
+        "start": {
+          "col": 18,
+          "line": 4,
+          "offset": 103
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0107",
+      "docs": "plat explain PT0107",
+      "fixes": [],
+      "message": "ranges cannot be chained",
+      "notes": [
+        "use parentheses to say what is meant"
+      ],
+      "primary": {
+        "end": {
+          "col": 17,
+          "line": 5,
+          "offset": 124
+        },
+        "file": "parse/chained_operator.plat",
+        "label": "a range already ends here",
+        "start": {
+          "col": 15,
+          "line": 5,
+          "offset": 122
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 3,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

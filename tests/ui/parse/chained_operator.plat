@@ -1,0 +1,7 @@
+// PT0107: comparisons and ranges cannot be chained.
+fn f() {
+  let a = 0 <= n <= 100
+  let b = x == y == z
+  let c = 1..5..10
+  let fine = 0 <= n && n <= 100
+}

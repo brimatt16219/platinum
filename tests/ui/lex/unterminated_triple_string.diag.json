@@ -10,16 +10,16 @@
       ],
       "primary": {
         "end": {
-          "col": 14,
+          "col": 24,
           "line": 3,
-          "offset": 87
+          "offset": 104
         },
         "file": "lex/unterminated_triple_string.plat",
         "label": "this string is never closed",
         "start": {
-          "col": 11,
+          "col": 21,
           "line": 3,
-          "offset": 84
+          "offset": 101
         }
       },
       "secondary": [],

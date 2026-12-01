@@ -1,0 +1,7 @@
+// PT0108: only variables, fields, and elements can be assigned.
+fn f() {
+  total() = 5
+  a + b += 1
+  pair.0 = 2
+  rows[i].total = 3
+}

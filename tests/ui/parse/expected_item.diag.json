@@ -1,0 +1,33 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0104",
+      "docs": "plat explain PT0104",
+      "fixes": [],
+      "message": "expected a declaration, found identifier",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 5,
+          "line": 2,
+          "offset": 63
+        },
+        "file": "parse/expected_item.plat",
+        "label": "only declarations may appear at the top level",
+        "start": {
+          "col": 1,
+          "line": 2,
+          "offset": 59
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 1,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

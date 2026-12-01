@@ -1,0 +1,85 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0108",
+      "docs": "plat explain PT0108",
+      "fixes": [],
+      "message": "cannot assign to this expression",
+      "notes": [
+        "use `==` to compare, or `let` to name a value"
+      ],
+      "primary": {
+        "end": {
+          "col": 10,
+          "line": 3,
+          "offset": 83
+        },
+        "file": "parse/invalid_assignment.plat",
+        "label": "not a variable, field, or element",
+        "start": {
+          "col": 3,
+          "line": 3,
+          "offset": 76
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0108",
+      "docs": "plat explain PT0108",
+      "fixes": [],
+      "message": "cannot assign to this expression",
+      "notes": [
+        "use `==` to compare, or `let` to name a value"
+      ],
+      "primary": {
+        "end": {
+          "col": 8,
+          "line": 4,
+          "offset": 95
+        },
+        "file": "parse/invalid_assignment.plat",
+        "label": "not a variable, field, or element",
+        "start": {
+          "col": 3,
+          "line": 4,
+          "offset": 90
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0108",
+      "docs": "plat explain PT0108",
+      "fixes": [],
+      "message": "cannot assign to this expression",
+      "notes": [
+        "use `==` to compare, or `let` to name a value"
+      ],
+      "primary": {
+        "end": {
+          "col": 9,
+          "line": 5,
+          "offset": 109
+        },
+        "file": "parse/invalid_assignment.plat",
+        "label": "not a variable, field, or element",
+        "start": {
+          "col": 3,
+          "line": 5,
+          "offset": 103
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 3,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

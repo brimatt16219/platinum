@@ -8,16 +8,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 11,
-          "line": 2,
-          "offset": 77
+          "col": 13,
+          "line": 3,
+          "offset": 91
         },
         "file": "lex/malformed_number.plat",
         "label": "expected at least one digit here",
         "start": {
-          "col": 9,
-          "line": 2,
-          "offset": 75
+          "col": 11,
+          "line": 3,
+          "offset": 89
         }
       },
       "secondary": [],
@@ -31,39 +31,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 14,
-          "line": 3,
-          "offset": 91
+          "col": 16,
+          "line": 4,
+          "offset": 107
         },
         "file": "lex/malformed_number.plat",
         "label": "binary literals may only contain `0` and `1`",
         "start": {
-          "col": 9,
-          "line": 3,
-          "offset": 86
-        }
-      },
-      "secondary": [],
-      "severity": "error"
-    },
-    {
-      "code": "PT0005",
-      "docs": "plat explain PT0005",
-      "fixes": [],
-      "message": "misplaced `_` in number literal",
-      "notes": [],
-      "primary": {
-        "end": {
           "col": 11,
           "line": 4,
           "offset": 102
-        },
-        "file": "lex/malformed_number.plat",
-        "label": "`_` must sit between two digits",
-        "start": {
-          "col": 10,
-          "line": 4,
-          "offset": 101
         }
       },
       "secondary": [],
@@ -77,16 +54,39 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 11,
+          "col": 13,
           "line": 5,
-          "offset": 113
+          "offset": 120
         },
         "file": "lex/malformed_number.plat",
         "label": "`_` must sit between two digits",
         "start": {
-          "col": 10,
+          "col": 12,
           "line": 5,
-          "offset": 112
+          "offset": 119
+        }
+      },
+      "secondary": [],
+      "severity": "error"
+    },
+    {
+      "code": "PT0005",
+      "docs": "plat explain PT0005",
+      "fixes": [],
+      "message": "misplaced `_` in number literal",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 13,
+          "line": 6,
+          "offset": 133
+        },
+        "file": "lex/malformed_number.plat",
+        "label": "`_` must sit between two digits",
+        "start": {
+          "col": 12,
+          "line": 6,
+          "offset": 132
         }
       },
       "secondary": [],
@@ -102,16 +102,16 @@
       ],
       "primary": {
         "end": {
-          "col": 12,
-          "line": 6,
-          "offset": 127
+          "col": 14,
+          "line": 7,
+          "offset": 149
         },
         "file": "lex/malformed_number.plat",
         "label": "add an `f` suffix to make this a Float",
         "start": {
-          "col": 9,
-          "line": 6,
-          "offset": 124
+          "col": 11,
+          "line": 7,
+          "offset": 146
         }
       },
       "secondary": [],
@@ -125,16 +125,16 @@
       "notes": [],
       "primary": {
         "end": {
-          "col": 13,
-          "line": 7,
-          "offset": 140
+          "col": 15,
+          "line": 8,
+          "offset": 164
         },
         "file": "lex/malformed_number.plat",
         "label": "`_` must sit between two digits",
         "start": {
-          "col": 12,
-          "line": 7,
-          "offset": 139
+          "col": 14,
+          "line": 8,
+          "offset": 163
         }
       },
       "secondary": [],

@@ -1,0 +1,200 @@
+{
+  "diagnostics": [
+    {
+      "code": "PT0101",
+      "docs": "plat explain PT0101",
+      "fixes": [],
+      "message": "unclosed `{`",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 18,
+          "line": 3,
+          "offset": 171
+        },
+        "file": "parse/unclosed_delimiter.plat",
+        "label": "this is never closed",
+        "start": {
+          "col": 17,
+          "line": 3,
+          "offset": 170
+        }
+      },
+      "secondary": [
+        {
+          "end": {
+            "col": 30,
+            "line": 3,
+            "offset": 183
+          },
+          "file": "parse/unclosed_delimiter.plat",
+          "label": "expected it to be closed before here",
+          "start": {
+            "col": 30,
+            "line": 3,
+            "offset": 183
+          }
+        }
+      ],
+      "severity": "error"
+    },
+    {
+      "code": "PT0101",
+      "docs": "plat explain PT0101",
+      "fixes": [],
+      "message": "unclosed `(`",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 5,
+          "line": 5,
+          "offset": 197
+        },
+        "file": "parse/unclosed_delimiter.plat",
+        "label": "this is never closed",
+        "start": {
+          "col": 4,
+          "line": 5,
+          "offset": 196
+        }
+      },
+      "secondary": [
+        {
+          "end": {
+            "col": 9,
+            "line": 5,
+            "offset": 201
+          },
+          "file": "parse/unclosed_delimiter.plat",
+          "label": "expected it to be closed before here",
+          "start": {
+            "col": 9,
+            "line": 5,
+            "offset": 201
+          }
+        }
+      ],
+      "severity": "error"
+    },
+    {
+      "code": "PT0101",
+      "docs": "plat explain PT0101",
+      "fixes": [],
+      "message": "unclosed `(`",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 16,
+          "line": 6,
+          "offset": 217
+        },
+        "file": "parse/unclosed_delimiter.plat",
+        "label": "this is never closed",
+        "start": {
+          "col": 15,
+          "line": 6,
+          "offset": 216
+        }
+      },
+      "secondary": [
+        {
+          "end": {
+            "col": 18,
+            "line": 6,
+            "offset": 219
+          },
+          "file": "parse/unclosed_delimiter.plat",
+          "label": "expected it to be closed before here",
+          "start": {
+            "col": 17,
+            "line": 6,
+            "offset": 218
+          }
+        }
+      ],
+      "severity": "error"
+    },
+    {
+      "code": "PT0101",
+      "docs": "plat explain PT0101",
+      "fixes": [],
+      "message": "unclosed `[`",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 7,
+          "line": 7,
+          "offset": 226
+        },
+        "file": "parse/unclosed_delimiter.plat",
+        "label": "this is never closed",
+        "start": {
+          "col": 6,
+          "line": 7,
+          "offset": 225
+        }
+      },
+      "secondary": [
+        {
+          "end": {
+            "col": 9,
+            "line": 7,
+            "offset": 228
+          },
+          "file": "parse/unclosed_delimiter.plat",
+          "label": "expected it to be closed before here",
+          "start": {
+            "col": 8,
+            "line": 7,
+            "offset": 227
+          }
+        }
+      ],
+      "severity": "error"
+    },
+    {
+      "code": "PT0101",
+      "docs": "plat explain PT0101",
+      "fixes": [],
+      "message": "unclosed `{`",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 21,
+          "line": 9,
+          "offset": 251
+        },
+        "file": "parse/unclosed_delimiter.plat",
+        "label": "this is never closed",
+        "start": {
+          "col": 20,
+          "line": 9,
+          "offset": 250
+        }
+      },
+      "secondary": [
+        {
+          "end": {
+            "col": 12,
+            "line": 10,
+            "offset": 263
+          },
+          "file": "parse/unclosed_delimiter.plat",
+          "label": "expected it to be closed before here",
+          "start": {
+            "col": 12,
+            "line": 10,
+            "offset": 263
+          }
+        }
+      ],
+      "severity": "error"
+    }
+  ],
+  "schema": "platinum.diagnostics/v1",
+  "summary": {
+    "errors": 5,
+    "warnings": 0
+  },
+  "tool": "plat check"
+}

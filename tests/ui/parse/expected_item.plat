@@ -1,0 +1,4 @@
+// PT0104: only declarations are allowed at the top level.
+puts("hello")
+let x = 1
+fn fine() {}

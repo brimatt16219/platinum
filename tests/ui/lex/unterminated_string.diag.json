@@ -10,16 +10,16 @@
       ],
       "primary": {
         "end": {
-          "col": 7,
-          "line": 3,
-          "offset": 145
+          "col": 9,
+          "line": 4,
+          "offset": 159
         },
         "file": "lex/unterminated_string.plat",
         "label": "this string is never closed",
         "start": {
-          "col": 6,
-          "line": 3,
-          "offset": 144
+          "col": 8,
+          "line": 4,
+          "offset": 158
         }
       },
       "secondary": [],
@@ -35,16 +35,16 @@
       ],
       "primary": {
         "end": {
-          "col": 14,
-          "line": 4,
-          "offset": 165
+          "col": 16,
+          "line": 5,
+          "offset": 181
         },
         "file": "lex/unterminated_string.plat",
         "label": "this raw string is never closed",
         "start": {
-          "col": 11,
-          "line": 4,
-          "offset": 162
+          "col": 13,
+          "line": 5,
+          "offset": 178
         }
       },
       "secondary": [],

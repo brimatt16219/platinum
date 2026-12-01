@@ -24,8 +24,8 @@
 //!
 //! ## Coverage
 //!
-//! `every_lexer_code_has_a_golden_test` checks that each code in the lexing
-//! range of the registry is produced by at least one golden file, so a new
+//! `every_syntax_code_has_a_golden_test` checks that each lexing and parsing
+//! code in the registry is produced by at least one golden file, so a new
 //! diagnostic cannot land without a test. Later milestones extend it to
 //! their own ranges.
 //!
@@ -159,10 +159,10 @@ fn golden_files_match() {
     );
 }
 
-/// Every lexer diagnostic code (PT0001-PT0099) in the registry must be
+/// Every lexing and parsing code (PT0001-PT0999) in the registry must be
 /// produced by at least one golden file.
 #[test]
-fn every_lexer_code_has_a_golden_test() {
+fn every_syntax_code_has_a_golden_test() {
     let mut produced = BTreeSet::new();
     for case in cases() {
         let (_, json) = check(&case);
@@ -174,13 +174,13 @@ fn every_lexer_code_has_a_golden_test() {
     }
     let missing: Vec<String> = REGISTRY
         .iter()
-        .filter(|info| info.code.area() == Some("lexing"))
+        .filter(|info| matches!(info.code.area(), Some("lexing" | "parsing")))
         .map(|info| info.code.to_string())
         .filter(|code| !produced.contains(code))
         .collect();
     assert!(
         missing.is_empty(),
-        "lexer codes with no golden test in tests/ui: {missing:?}"
+        "codes with no golden test in tests/ui: {missing:?}"
     );
 }
 

@@ -1,5 +1,6 @@
 ---
 source: crates/plat-syntax/src/parser/tests/items.rs
+assertion_line: 83
 expression: "cases(&[\"const FEE: Int = 1\", \"const LIMITS: List[Int] = [\\n  1,\\n  2\\n]\",\n\"test \\\"adds\\\" {\\n  assert 1 + 1 == 2\\n}\", \"/// one\\n/// two\\nfn f() {}\",\n\"#[derive(Eq, Show)]\\ntype A = B | C\",\n\"#[derive(Eq)] #[limit(10, \\\"x\\\")] type A = B | C\",\n\"/// doc\\n#[measure]\\n/// more\\npub fn f() {}\", \"import a\\n/// the end\",\n\"fn f() {} fn g() {}\", \"fn f() {}; fn g() {}\",])"
 ---
 const FEE: Int = 1
@@ -44,7 +45,7 @@ pub fn f() {}
 import a
 /// the end
 ----
-import a
+import a {}
 
 fn f() {} fn g() {}
 ----

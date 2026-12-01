@@ -88,8 +88,8 @@ fn check_errors_json() {
     assert_eq!(codes, ["PT0001", "PT0007", "PT0005"], "sorted by position");
     assert_eq!(doc["summary"]["errors"], 3);
     assert_eq!(doc["diagnostics"][0]["primary"]["file"], "lex_errors.plat");
-    assert_eq!(doc["diagnostics"][0]["primary"]["start"]["line"], 1);
-    assert_eq!(doc["diagnostics"][0]["primary"]["start"]["col"], 13);
+    assert_eq!(doc["diagnostics"][0]["primary"]["start"]["line"], 2);
+    assert_eq!(doc["diagnostics"][0]["primary"]["start"]["col"], 15);
 }
 
 #[test]
@@ -158,6 +158,26 @@ fn check_needs_at_least_one_file() {
         out.code, 2,
         "clap reports missing arguments with exit code 2"
     );
+}
+
+/// Nesting at the parser's limit must not overflow the stack. On Windows the
+/// main thread would be too small (DECISIONS D-31).
+#[test]
+fn check_survives_the_deepest_nesting() {
+    let dir = std::env::temp_dir().join(format!("plat-cli-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    for (name, open, close, levels, code) in [
+        ("blocks.plat", "if a { ", "}", 60, 0),
+        ("records.plat", "R { x: ", " }", 120, 0),
+        ("too_deep.plat", "if a { ", "}", 5000, 1),
+    ] {
+        let body = format!("{}a{}", open.repeat(levels), close.repeat(levels));
+        std::fs::write(dir.join(name), format!("fn main() {{ {body} }}\n")).expect("written");
+        let out = plat_in(&dir, &["check", "--json", name]);
+        assert_eq!(out.code, code, "{name}: {}", out.stderr);
+        assert_eq!(json(&out.stdout)["summary"]["errors"], code, "{name}");
+    }
+    std::fs::remove_dir_all(&dir).expect("cleaned up");
 }
 
 // --- plat explain ----------------------------------------------------------

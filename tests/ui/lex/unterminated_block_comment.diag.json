@@ -10,14 +10,14 @@
         "end": {
           "col": 3,
           "line": 3,
-          "offset": 86
+          "offset": 89
         },
         "file": "lex/unterminated_block_comment.plat",
         "label": "this comment is never closed",
         "start": {
           "col": 1,
           "line": 3,
-          "offset": 84
+          "offset": 87
         }
       },
       "secondary": [],

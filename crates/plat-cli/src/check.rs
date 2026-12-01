@@ -1,20 +1,19 @@
 //! `plat check`: find errors without running anything.
 //!
-//! The pipeline grows milestone by milestone. In M0 it is:
+//! The pipeline grows milestone by milestone. So far it is:
 //!
 //! ```text
-//! read each file -> SourceMap -> lex -> collect diagnostics -> sort -> render
+//! read each file -> SourceMap -> lex and parse -> collect diagnostics -> sort -> render
 //! ```
 //!
-//! M1 adds parsing after lexing, M2 type checking, and so on. Whatever the
-//! phases, the shape stays the same: every phase pushes into one
+//! M2 adds type checking, and so on. Whatever the phases, the shape stays the same: every phase pushes into one
 //! `DiagnosticBag`, and rendering happens once at the end.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use plat_diag::{DiagnosticBag, HumanOptions, SourceFile, SourceMap, render_human, render_json};
-use plat_syntax::lex;
+use plat_syntax::parse;
 
 use crate::EXIT_USAGE;
 
@@ -45,8 +44,8 @@ pub fn run(files: &[PathBuf], json: bool, color: bool) -> ExitCode {
 
         let id = sources.add(file);
         if let Some(file) = sources.get(id) {
-            let mut lexed = lex(id, file);
-            diagnostics.append(&mut lexed.diagnostics);
+            let mut parsed = parse(id, file);
+            diagnostics.append(&mut parsed.diagnostics);
         }
     }
 

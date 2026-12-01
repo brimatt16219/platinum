@@ -1,5 +1,5 @@
 // PT0002: a triple-quoted string runs to the end of the file.
-let ok = 1
-let doc = """
+const OK: Int = 1
+const DOC: String = """
   this text
   never ends

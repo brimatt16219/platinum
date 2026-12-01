@@ -2,119 +2,12 @@
 
 use plat_diag::FileId;
 
-use super::blocks::{show_arm, show_block, show_block_arg};
-use super::shapes::{list, run, show_literal, show_type, table, with_compiler_stack};
+use super::shapes::{run, table, with_compiler_stack};
 use super::source;
-use crate::ast::{Arg, BlockArg, Expr, ExprKind, StrPart};
+use crate::ast::{Expr, ExprKind};
+use crate::dump::{show_expr as show, show_type};
 use crate::lexer::lex;
 use crate::parser::{Arrow, Brace, Ctx, MAX_HEIGHT, PResult, Parser};
-
-fn show_args(args: &[Arg]) -> String {
-    list(args, |a| match &a.name {
-        Some(name) => format!("{}:{}", name.name, show(&a.value)),
-        None => show(&a.value),
-    })
-}
-
-fn call(head: String, args: &[Arg], block: &Option<BlockArg>) -> String {
-    let block = block
-        .as_ref()
-        .map_or(String::new(), |b| format!(" {}", show_block_arg(b)));
-    match args {
-        [] => format!("({head}{block})"),
-        _ => format!("({head} {}{block})", show_args(args)),
-    }
-}
-
-pub(super) fn show(e: &Expr) -> String {
-    match &e.kind {
-        ExprKind::Literal(l) => show_literal(l),
-        ExprKind::Interpolated(parts) => {
-            let parts = list(parts, |p| match p {
-                StrPart::Text(t) => format!("{t:?}"),
-                StrPart::Expr(e) => show(e),
-            });
-            format!("(str {parts})")
-        }
-        ExprKind::Name(n) | ExprKind::UpperName(n) => n.clone(),
-        ExprKind::SelfValue => "self".into(),
-        ExprKind::ResultValue => "result".into(),
-        ExprKind::Unary { op, operand } => format!("({} {})", op.symbol(), show(operand)),
-        ExprKind::Binary { op, lhs, rhs } => {
-            format!("({} {} {})", op.symbol(), show(lhs), show(rhs))
-        }
-        ExprKind::Try(e) => format!("(? {})", show(e)),
-        ExprKind::Paren(e) => format!("<{}>", show(e)),
-        ExprKind::Field { base, name } => format!("(. {} {})", show(base), name.name),
-        ExprKind::TupleField { base, index } => format!("(. {} {index})", show(base)),
-        ExprKind::Index { base, index } => format!("(index {} {})", show(base), show(index)),
-        ExprKind::Call {
-            callee,
-            args,
-            block,
-        } => call(format!("call {}", show(callee)), args, block),
-        ExprKind::MethodCall {
-            receiver,
-            name,
-            args,
-            block,
-        } => call(format!(".{} {}", name.name, show(receiver)), args, block),
-        ExprKind::List(items) => format!("[{}]", list(items, show)),
-        ExprKind::Tuple(items) => format!("(tuple {})", list(items, show)),
-        ExprKind::Record {
-            name,
-            update,
-            fields,
-        } => {
-            let update = update
-                .as_ref()
-                .map_or(String::new(), |u| format!("..{} ", show(u)));
-            let fields = list(fields, |f| match &f.value {
-                Some(v) => format!("{}:{}", f.name.name, show(v)),
-                None => f.name.name.clone(),
-            });
-            format!("{}{{{update}{fields}}}", name.name)
-        }
-        ExprKind::Lambda(l) => {
-            let params = list(&l.params, |p| match &p.ty {
-                Some(ty) => format!("{}:{}", p.name.name, show_type(ty)),
-                None => p.name.name.clone(),
-            });
-            format!("(\\[{params}] {})", show(&l.body))
-        }
-        ExprKind::Return(None) => "(return)".into(),
-        ExprKind::Return(Some(e)) => format!("(return {})", show(e)),
-        ExprKind::Break => "break".into(),
-        ExprKind::Continue => "continue".into(),
-        ExprKind::Spawn(e) => format!("(spawn {})", show(e)),
-        ExprKind::Error => "ERROR".into(),
-        ExprKind::Block(b) => show_block(b),
-        ExprKind::If {
-            branches,
-            otherwise,
-        } => {
-            let branches = list(branches, |b| {
-                format!("{} {}", show(&b.cond), show_block(&b.body))
-            });
-            let otherwise = otherwise
-                .as_ref()
-                .map_or(String::new(), |b| format!(" else {}", show_block(b)));
-            format!("(if {branches}{otherwise})")
-        }
-        ExprKind::Match { scrutinee, arms } => {
-            format!("(match {} {})", show(scrutinee), list(arms, show_arm))
-        }
-        ExprKind::Handle { cap, handler, body } => {
-            format!(
-                "(handle {} {} {})",
-                cap.name,
-                show(handler),
-                show_block(body)
-            )
-        }
-        ExprKind::Scope(b) => format!("(scope {})", show_block(b)),
-    }
-}
 
 fn expr(src: &str) -> String {
     run(src, |p| p.parse_expr(), show)

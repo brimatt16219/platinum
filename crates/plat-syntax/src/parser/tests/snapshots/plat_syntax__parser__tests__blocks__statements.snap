@@ -1,5 +1,6 @@
 ---
 source: crates/plat-syntax/src/parser/tests/blocks.rs
+assertion_line: 30
 expression: "cases(&[\"{}\", \"{ x }\", \"{ x; }\", \"{\\n  x\\n}\", \"{ a; b; c }\",\n\"{\\n  let y = f(x)\\n\\n  log(y)\\n  y + 1\\n}\", \"{ let (a, b): (Int, Int) = p }\",\n\"{ let n: Int where self > 0 = 5 }\", \"{ var total = 0.0f }\",\n\"{ total += x; total -= 1; total *= 2; total /= 2; total = 0 }\",\n\"{ acct.balance -= 10; xs[i + 1] = v; rows[i].total = 0 }\",\n\"{ assert r.ok?; assert a => b, \\\"why\\\" }\", \"{ x /// note\\n  y /// note\\n}\",\n\"{ /// note\\n  x }\", \"{ return }\", \"{\\n  return\\n  x\\n}\",], block)"
 ---
 {}
@@ -31,7 +32,7 @@ expression: "cases(&[\"{}\", \"{ x }\", \"{ x; }\", \"{\\n  x\\n}\", \"{ a; b; c
   --> {let (tuple a b):(tuple Int Int) p}
 
 { let n: Int where self > 0 = 5 }
-  --> {let n:refined 5}
+  --> {let n:(Int where (> self 0)) 5}
 
 { var total = 0.0f }
   --> {var total 0.0f}
