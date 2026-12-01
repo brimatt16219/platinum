@@ -53,7 +53,7 @@ test "cannot refund more than paid" {=> (handle Gateway FakeGateway{up?:true} {a
 test "gateway outage is reported, not thrown" {=> (handle Gateway FakeGateway{up?:false} {assert (== (call refund (call sample 5000) Money{cents:10 ccy:USD}) (call Err GatewayDown))})}
 
 === shapes.plat
-type Shape variants Circle/1 Rect/2
+type Shape variants Circle(radius:Float) Rect(w:Float h:Float)
 trait Describe
     fn describe(self) -> String
 impl Describe[] for Shape

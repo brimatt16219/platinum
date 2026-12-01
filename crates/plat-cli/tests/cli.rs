@@ -234,10 +234,104 @@ fn explain_rejects_malformed_and_unknown_codes() {
 // --- not yet implemented -----------------------------------------------------
 
 #[test]
-fn run_and_fmt_say_when_they_arrive() {
-    for args in [["run", "clean.plat"], ["fmt", "clean.plat"]] {
-        let out = plat(&args);
-        assert_eq!(out.code, 2);
-        assert!(out.stderr.contains("arrives in M1"), "{}", out.stderr);
+fn run_says_when_it_arrives() {
+    let out = plat(&["run", "clean.plat"]);
+    assert_eq!(out.code, 2);
+    assert!(out.stderr.contains("arrives in M1"), "{}", out.stderr);
+}
+
+// --- plat fmt ----------------------------------------------------------------
+
+/// A fresh directory with the given files, removed at the end.
+struct Workspace(PathBuf);
+
+impl Workspace {
+    fn new(name: &str, files: &[(&str, &str)]) -> Workspace {
+        let dir = std::env::temp_dir().join(format!("plat-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        for (file, text) in files {
+            std::fs::write(dir.join(file), text).expect("written");
+        }
+        Workspace(dir)
     }
+
+    fn read(&self, file: &str) -> String {
+        std::fs::read_to_string(self.0.join(file)).expect("readable")
+    }
+}
+
+impl Drop for Workspace {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+const UGLY: &str = "fn  f( ){a;b}\n";
+const PRETTY: &str = "fn f() { a; b }\n";
+
+#[test]
+fn fmt_rewrites_files() {
+    let w = Workspace::new("rewrite", &[("a.plat", UGLY), ("b.plat", PRETTY)]);
+    let out = plat_in(&w.0, &["fmt", "a.plat", "b.plat"]);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+    assert!(out.stdout.is_empty());
+    assert!(out.stderr.contains("formatted a.plat"), "{}", out.stderr);
+    assert!(
+        out.stderr.contains("1 of 2 files changed"),
+        "{}",
+        out.stderr
+    );
+    assert_eq!(w.read("a.plat"), PRETTY);
+    assert_eq!(w.read("b.plat"), PRETTY);
+    assert_eq!(
+        std::fs::read_dir(&w.0).expect("dir").count(),
+        2,
+        "no temporary files"
+    );
+}
+
+#[test]
+fn fmt_check_changes_nothing() {
+    let w = Workspace::new("check", &[("a.plat", UGLY), ("b.plat", PRETTY)]);
+    let out = plat_in(&w.0, &["fmt", "--check", "a.plat", "b.plat"]);
+    assert_eq!(out.code, 1);
+    assert!(out.stderr.contains("would format a.plat"), "{}", out.stderr);
+    assert_eq!(w.read("a.plat"), UGLY);
+    assert_eq!(plat_in(&w.0, &["fmt", "--check", "b.plat"]).code, 0);
+}
+
+#[test]
+fn fmt_json() {
+    let w = Workspace::new("json", &[("a.plat", UGLY), ("b.plat", PRETTY)]);
+    let out = plat_in(&w.0, &["fmt", "--json", "--check", "a.plat", "b.plat"]);
+    assert_eq!(out.code, 1);
+    assert!(out.stderr.is_empty(), "{}", out.stderr);
+    let doc = json(&out.stdout);
+    assert_eq!(doc["schema"], "platinum.fmt/v1");
+    assert_eq!(doc["check"], true);
+    assert_eq!(doc["files"][0]["file"], "a.plat");
+    assert_eq!(doc["files"][0]["changed"], true);
+    assert_eq!(doc["files"][1]["changed"], false);
+}
+
+#[test]
+fn fmt_leaves_broken_files_alone() {
+    let w = Workspace::new("broken", &[("bad.plat", "fn  f( {\n"), ("a.plat", UGLY)]);
+    let out = plat_in(&w.0, &["fmt", "--json", "bad.plat", "a.plat"]);
+    assert_eq!(out.code, 1);
+    let doc = json(&out.stdout);
+    assert_eq!(doc["schema"], "platinum.diagnostics/v1");
+    assert_eq!(doc["tool"], "plat fmt");
+    assert_eq!(w.read("bad.plat"), "fn  f( {\n");
+    assert_eq!(
+        w.read("a.plat"),
+        PRETTY,
+        "the other file is still formatted"
+    );
+}
+
+#[test]
+fn fmt_needs_files_that_exist() {
+    assert_eq!(plat(&["fmt"]).code, 2);
+    assert_eq!(plat(&["fmt", "does_not_exist.plat"]).code, 2);
 }

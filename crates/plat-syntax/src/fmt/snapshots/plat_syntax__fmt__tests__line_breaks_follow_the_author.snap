@@ -1,0 +1,170 @@
+---
+source: crates/plat-syntax/src/fmt/tests.rs
+assertion_line: 115
+expression: "[body(\"f( a,b )\"), body(\"f(a,\\n b)\"), body(\"f(\\n a, b)\"),\nbody(\"let xs=[1,2,\\n3]\"), body(\"let m = Money{cents:1,ccy}\"),\nbody(\"let m = Money {\\n cents: 1, ccy }\"), body(\"xs.map{|x|x}.sum\"),\nbody(\"xs.map { |x| x }\\n.sum\"), body(\"xs.each { |x|\\n f(x) }\"),\nbody(\"f(a, xs.map { |x|\\n g(x)\\n})\"), body(\"let y = a+b\\n *c\"),\nbody(\"let y = a +\\n b - c\"), body(\"if a{b}else{c}\"),\nbody(\"if a {\\nb } else { c }\"), body(\"match x { A=>1, B=>2 }\"),\nbody(\"match x { A=>1\\n B=>{2} }\"), body(\"a; b;c\"),\nbody(\"xs.each { |x| a; b }\"), stable(\"type A=B|C\"),\nstable(\"type A = B\\n | C\"), stable(\"type A =\\n | B | C(x:Int)\"),\nstable(\"cap C { fn a() -> Int }\"), stable(\"cap C { fn a()\\n fn b() }\"),\nstable(\"trait T { fn a(self) requires x }\"),\nstable(\"impl T { fn a(self) ensures x { while a invariant b { c } } }\"),\nstable(\"fn f() { while a invariant b { c } }\"),\nbody(\"f(Money {\\n cents: 1 }, xs.map { |x|\\n a\\n b })\"),\nbody(\"let y = total + xs.map { |x|\\n a\\n b }\"),\nbody(\"match x { A => f {\\n a }, B => c }\"),].join(\"----\\n\")"
+---
+fn f() {
+  f(a, b)
+}
+----
+fn f() {
+  f(
+    a,
+    b,
+  )
+}
+----
+fn f() {
+  f(
+    a,
+    b,
+  )
+}
+----
+fn f() {
+  let xs = [
+    1,
+    2,
+    3,
+  ]
+}
+----
+fn f() {
+  let m = Money { cents: 1, ccy }
+}
+----
+fn f() {
+  let m = Money {
+    cents: 1,
+    ccy,
+  }
+}
+----
+fn f() {
+  xs.map { |x| x }.sum
+}
+----
+fn f() {
+  xs
+    .map { |x| x }
+    .sum
+}
+----
+fn f() {
+  xs.each { |x|
+    f(x)
+  }
+}
+----
+fn f() {
+  f(a, xs.map { |x|
+    g(x)
+  })
+}
+----
+fn f() {
+  let y = a + b
+    * c
+}
+----
+fn f() {
+  let y = a
+    + b
+    - c
+}
+----
+fn f() {
+  if a { b } else { c }
+}
+----
+fn f() {
+  if a {
+    b
+  } else {
+    c
+  }
+}
+----
+fn f() {
+  match x { A => 1, B => 2 }
+}
+----
+fn f() {
+  match x {
+    A => 1,
+    B => { 2 },
+  }
+}
+----
+fn f() {
+  a
+  b
+  c
+}
+----
+fn f() {
+  xs.each { |x| a; b }
+}
+----
+type A = B | C
+----
+type A =
+  | B
+  | C
+----
+type A =
+  | B
+  | C(x: Int)
+----
+cap C { fn a() -> Int }
+----
+cap C {
+  fn a()
+  fn b()
+}
+----
+trait T {
+  fn a(self)
+    requires x
+}
+----
+impl T {
+  fn a(self)
+    ensures x
+  {
+    while a
+      invariant b
+    { c }
+  }
+}
+----
+fn f() {
+  while a
+    invariant b
+  { c }
+}
+----
+fn f() {
+  f(Money {
+    cents: 1,
+  }, xs.map { |x|
+    a
+    b
+  })
+}
+----
+fn f() {
+  let y = total + xs.map { |x|
+    a
+    b
+  }
+}
+----
+fn f() {
+  match x {
+    A => f {
+      a
+    },
+    B => c,
+  }
+}

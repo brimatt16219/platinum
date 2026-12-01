@@ -1,0 +1,109 @@
+---
+source: crates/plat-syntax/src/fmt/tests.rs
+assertion_line: 188
+expression: "[stable(\"// top\\n\\n// second\\nfn f() {} // after\\n\\n\\n\\n// end\"),\nbody(\"// first\\na // after a\\n// own\\n\\n// another\\nb\\n// last\"),\nbody(\"// only\"), body(\"f(a, // one\\n b) // two\"), body(\"f(a, b\\n // end\\n)\"),\nbody(\"let x = a + // why\\n b\"), body(\"let x = /* inline */ a\"),\nbody(\"match x {\\n // first\\n A => 1, // one\\n\\n B => 2\\n // last\\n}\"),\nbody(\"if a { // why\\n b\\n} else {\\n // nothing\\n}\"),\nbody(\"xs\\n // step one\\n .map(f)\\n .sum\"),\nstable(\"type M = {\\n // cents\\n cents: Int, // always positive\\n ccy: Currency\\n}\"),\nstable(\"type S =\\n // round\\n | Circle // a\\n | Rect\"),\nstable(\"fn f()\\n // why\\n needs A // a\\n ensures b // b\\n{ }\"),\nstable(\"impl T {\\n // one\\n fn a() {}\\n\\n // two\\n}\"),\nstable(\"/* a\\n   b */\\nfn f() {}\"),\nbody(\"let s = \\\"#{ /* kept */ x }\\\" // after\"),].join(\"----\\n\")"
+---
+// top
+
+// second
+fn f() {} // after
+
+// end
+----
+fn f() {
+  // first
+  a // after a
+  // own
+
+  // another
+  b
+  // last
+}
+----
+fn f() {
+  // only
+}
+----
+fn f() {
+  f(
+    a, // one
+    b,
+  ) // two
+}
+----
+fn f() {
+  f(
+    a,
+    b,
+    // end
+  )
+}
+----
+fn f() {
+  // why
+  let x = a
+    + b
+}
+----
+fn f() {
+  /* inline */
+  let x = a
+}
+----
+fn f() {
+  match x {
+    // first
+    A => 1, // one
+
+    B => 2,
+    // last
+  }
+}
+----
+fn f() {
+  if a {
+    // why
+    b
+  } else {
+    // nothing
+  }
+}
+----
+fn f() {
+  // step one
+  xs
+    .map(f)
+    .sum
+}
+----
+type M = {
+  // cents
+  cents: Int, // always positive
+  ccy: Currency,
+}
+----
+type S =
+  // round
+  | Circle // a
+  | Rect
+----
+fn f()
+  // why
+  needs A // a
+  ensures b // b
+{}
+----
+impl T {
+  // one
+  fn a() {}
+
+  // two
+}
+----
+/* a
+   b */
+fn f() {}
+----
+fn f() {
+  let s = "#{ /* kept */ x }" // after
+}

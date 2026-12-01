@@ -206,11 +206,24 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Choice:** members of `trait`, `impl`, and `cap` bodies accept doc comments and attributes, like top-level declarations.
 **Alternatives:** keep them top-level only, which is simpler but leaves methods undocumented.
 
+## D-34: Formatter rules
+**Status:** items 1 to 3 accepted (2026-11-30, M1 step 8); items 4 to 7 proposed. Resolves Q-05.
+**Choice:**
+1. Lists, arguments, records, chains, operators, variants, `if`, `match`, and blocks stay on one line if the author wrote them on one line and they fit. Otherwise every element gets its own line. So there is one way to write something on one line and one way to split it, and the author may choose to split.
+2. 100 columns, two-space indent, a trailing comma in every multi-line list and after every match arm, at most one blank line in a row. Comments do not count towards the width.
+3. A single `needs` may stay on the header's line. Any `requires` or `ensures`, or a header that was split or does not fit, puts each clause and the `{` on its own line. A return type that does not fit goes on its own line before the parameters are split.
+4. Split expressions break before operators and before each `.`. An `invariant` always has its own line, and then so does the `{`.
+5. Literals and interpolated strings are copied as written. Attributes go on lines of their own. Statements in a split block are not joined with `;`, except where the next line would otherwise continue the statement (`a;` before `-1`).
+6. Line endings become `\n`. Comments inside an expression move above the statement.
+7. The result is parsed and compared with the original, comments included. If anything differs, the file is left alone and the problem is reported as a bug.
+**Alternatives:** let the width alone decide (joins what the author split); always split clauses.
+**Why:** 1 keeps the author's sense of what belongs together, and still leaves one style for agents to produce. 7 means a formatter bug can be annoying but not harmful.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.
 - **Q-02 (M6/M7):** thread-safe refcounts (atomic everywhere vs per-task heaps with copy on send).
 - **Q-03 (M2):** module system details: one module per file? visibility beyond `pub`? package manifest `plat.toml` format.
 - **Q-04 (M4):** arbitrary-precision `Decimal` (replace `rust_decimal`) and how scale appears in refinements.
-- **Q-05 (M1):** exact formatter rules (line width 100? trailing commas always in multiline?).
+- **Q-05:** resolved by D-34.
 - **Q-06:** generic capabilities (e.g. `cap Store[K, V]`), useful but adds complexity.

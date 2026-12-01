@@ -9,7 +9,7 @@
 //! M2 adds type checking, and so on. Whatever the phases, the shape stays the same: every phase pushes into one
 //! `DiagnosticBag`, and rendering happens once at the end.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use plat_diag::{DiagnosticBag, HumanOptions, SourceFile, SourceMap, render_human, render_json};
@@ -22,22 +22,10 @@ pub fn run(files: &[PathBuf], json: bool, color: bool) -> ExitCode {
     let mut diagnostics = DiagnosticBag::new();
 
     for path in files {
-        // Problems reading input are usage errors (exit 2), not diagnostics:
-        // there is no source text for a diagnostic to point into.
-        let text = match std::fs::read_to_string(path) {
-            Ok(text) => text,
-            Err(e) => {
-                eprintln!("error: cannot read `{}`: {e}", path.display());
-                return ExitCode::from(EXIT_USAGE);
-            }
-        };
-        let file = match SourceFile::new(path.display().to_string(), text) {
+        let file = match load(path) {
             Ok(file) => file,
-            Err(e) => {
-                eprintln!(
-                    "error: `{}` is too large ({} bytes; the limit is 4 GiB)",
-                    e.name, e.len
-                );
+            Err(message) => {
+                eprintln!("error: {message}");
                 return ExitCode::from(EXIT_USAGE);
             }
         };
@@ -68,6 +56,19 @@ pub fn run(files: &[PathBuf], json: bool, color: bool) -> ExitCode {
     } else {
         ExitCode::SUCCESS
     }
+}
+
+/// Reads a source file. Problems here are usage errors (exit 2), not
+/// diagnostics: there is no source text for a diagnostic to point into.
+pub fn load(path: &Path) -> Result<SourceFile, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read `{}`: {e}", path.display()))?;
+    SourceFile::new(path.display().to_string(), text).map_err(|e| {
+        format!(
+            "`{}` is too large ({} bytes; the limit is 4 GiB)",
+            e.name, e.len
+        )
+    })
 }
 
 /// A one-line summary for human output, such as

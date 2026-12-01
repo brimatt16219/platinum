@@ -1,0 +1,63 @@
+---
+source: crates/plat-syntax/src/fmt/tests.rs
+assertion_line: 150
+expression: "[body(&format!(\"some_function({args})\")),\nbody(&format!(\"let total = [{args}]\")),\nbody(&format!(\"let x = {}\", args.replace(\", \", \" + \"))),\nbody(\"let total = invoices_of_the_customer.reject { |i| i.paid? }.map { |i| i.amount_in_cents }.sum_of_all_values\"),\nbody(\"receiver.one_call_with_a_long_name(the_first_argument_of_the_call, the_second_argument_of_the_call)\"),\nstable(\"pub fn refund(p: Payment, amt: Money) -> Result[Refund, Closed | OverLimit | CurrencyMismatch | GatewayDown] { x }\"),\nstable(\"pub fn a_long_name_for_a_function(first_parameter: Int, second_parameter: Int, third_parameter: Int) { x }\"),\nstable(\"type Shape = Circle(radius: Float) | Rectangle(width: Float, height: Float) | Triangle(a: Float, b: Float)\"),\nstable(\"import std.collections.lists { first_name, second_name, third_name, fourth_name, fifth_name, sixth }\"),].join(\"----\\n\")"
+---
+fn f() {
+  some_function(
+    argument_number_0,
+    argument_number_1,
+    argument_number_2,
+    argument_number_3,
+    argument_number_4,
+    argument_number_5,
+  )
+}
+----
+fn f() {
+  let total = [
+    argument_number_0,
+    argument_number_1,
+    argument_number_2,
+    argument_number_3,
+    argument_number_4,
+    argument_number_5,
+  ]
+}
+----
+fn f() {
+  let x = argument_number_0
+    + argument_number_1
+    + argument_number_2
+    + argument_number_3
+    + argument_number_4
+    + argument_number_5
+}
+----
+fn f() {
+  let total = invoices_of_the_customer
+    .reject { |i| i.paid? }
+    .map { |i| i.amount_in_cents }
+    .sum_of_all_values
+}
+----
+fn f() {
+  receiver.one_call_with_a_long_name(
+    the_first_argument_of_the_call,
+    the_second_argument_of_the_call,
+  )
+}
+----
+pub fn refund(p: Payment, amt: Money)
+  -> Result[Refund, Closed | OverLimit | CurrencyMismatch | GatewayDown]
+{ x }
+----
+pub fn a_long_name_for_a_function(first_parameter: Int, second_parameter: Int, third_parameter: Int)
+{ x }
+----
+type Shape =
+  | Circle(radius: Float)
+  | Rectangle(width: Float, height: Float)
+  | Triangle(a: Float, b: Float)
+----
+import std.collections.lists { first_name, second_name, third_name, fourth_name, fifth_name, sixth }

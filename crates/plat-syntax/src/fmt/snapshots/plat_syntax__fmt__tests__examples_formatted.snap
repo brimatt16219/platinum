@@ -1,0 +1,196 @@
+---
+source: crates/plat-syntax/src/fmt/tests.rs
+expression: all
+---
+=== bank.plat
+// Verification showcase: everything here is proven by `plat prove` with Z3.
+
+type Account = { id: Int, balance: Int where self >= 0, open?: Bool }
+
+pub fn deposit(acct: Account, amt: Int where self > 0) -> Account
+  requires acct.open?
+  ensures result.balance == acct.balance + amt
+{
+  Account { ..acct, balance: acct.balance + amt }
+}
+
+pub fn withdraw(acct: Account, amt: Int where self > 0) -> Result[Account, Closed | Insufficient]
+  ensures result.ok? => result.unwrap.balance == acct.balance - amt
+{
+  if !acct.open? { return Err(Closed) }
+  if amt > acct.balance { return Err(Insufficient) }
+  // obligation: acct.balance - amt >= 0 (field refinement). Holds because the
+  // branch above was not taken, so amt <= acct.balance.
+  Ok(Account { ..acct, balance: acct.balance - amt })
+}
+
+/// Money is neither created nor destroyed by a transfer.
+pub fn transfer(from: Account, to: Account, amt: Int where self > 0)
+  -> Result[(Account, Account), Closed | Insufficient]
+  requires to.open?
+  ensures result.ok?
+    => result.unwrap.0.balance + result.unwrap.1.balance == from.balance + to.balance
+{
+  let f = withdraw(from, amt)?
+  let t = deposit(to, amt)
+  Ok((f, t))
+}
+
+/// Loop with invariants. Indexing `accts[i]` is proven in bounds.
+pub fn total_balance(accts: List[Account]) -> Int
+  ensures result >= 0
+{
+  var sum = 0
+  var i = 0
+  while i < accts.len
+    invariant i >= 0
+    invariant sum >= 0
+  {
+    sum += accts[i].balance
+    i += 1
+  }
+  sum
+}
+
+=== dashboard.plat
+// Structured concurrency (M7). Tasks cannot outlive their scope.
+
+type User = { id: Int, name: String }
+type Feed = { items: List[String] }
+type Dashboard = { user: User, feed: Feed }
+
+cap Db { fn find_user(id: Int) -> Result[User, NotFound] }
+cap Http { fn get_feed(id: Int) -> Result[Feed, Timeout(after: Int)] }
+
+pub fn load_dashboard(id: Int) -> Result[Dashboard, NotFound | Timeout(after: Int)]
+  needs Async, Db, Http
+{
+  scope {
+    let user = spawn Db.find_user(id)
+    let feed = spawn Http.get_feed(id)
+    // both run concurrently; leaving the scope joins them
+    Ok(Dashboard { user: user.await?, feed: feed.await? })
+  }
+}
+
+=== hello.plat
+// The smallest Platinum program. `main` declares the capabilities it uses.
+fn main() needs Console {
+  let name = "Platinum"
+  puts("Hello from #{name}!")
+}
+
+=== refund.plat
+// Effects as capabilities: a user-defined capability, a real handler in main,
+// and a fake handler in tests. Also refinements and tag-union errors.
+
+#[derive(Eq, Show)]
+type Currency = USD | EUR | GBP
+#[derive(Eq, Show)]
+type Money = { cents: Int where self >= 0, ccy: Currency }
+
+#[derive(Eq, Show)]
+opaque type PaymentId = String
+
+type Payment = { id: PaymentId, amount: Money, refunded: Int where self >= 0, closed?: Bool }
+#[derive(Eq, Show)]
+type Refund = { payment: PaymentId, amount: Money }
+
+cap Gateway {
+  fn refund(id: PaymentId, amt: Money) -> Result[Refund, GatewayDown]
+}
+
+/// Refund part or all of a payment. Never refunds more than was paid.
+pub fn refund(p: Payment, amt: Money)
+  -> Result[Refund, Closed | OverLimit | CurrencyMismatch | GatewayDown]
+  needs Gateway
+  ensures result.ok? => result.unwrap.amount.cents + p.refunded <= p.amount.cents
+{
+  if p.closed? { return Err(Closed) }
+  if amt.ccy != p.amount.ccy { return Err(CurrencyMismatch) }
+  if amt.cents + p.refunded > p.amount.cents { return Err(OverLimit) }
+  let _ = Gateway.refund(p.id, amt)?
+  // The verifier cannot see inside Gateway.refund (only its signature), so we
+  // build the result from values we checked ourselves; that proves `ensures`.
+  Ok(Refund { payment: p.id, amount: amt })
+}
+
+// ---------- tests ----------
+
+type FakeGateway = { up?: Bool }
+
+impl Gateway for FakeGateway {
+  fn refund(self, id: PaymentId, amt: Money) -> Result[Refund, GatewayDown] {
+    if self.up? { Ok(Refund { payment: id, amount: amt }) } else { Err(GatewayDown) }
+  }
+}
+
+fn sample(cents: Int where self >= 0) -> Payment {
+  Payment {
+    id: PaymentId("pay_123"),
+    amount: Money { cents, ccy: USD },
+    refunded: 0,
+    closed?: false,
+  }
+}
+
+test "partial refund succeeds" {
+  handle Gateway with FakeGateway { up?: true } {
+    let r = refund(sample(5000), Money { cents: 1000, ccy: USD })
+    assert r.ok?
+  }
+}
+
+test "cannot refund more than paid" {
+  handle Gateway with FakeGateway { up?: true } {
+    assert refund(sample(5000), Money { cents: 5001, ccy: USD }) == Err(OverLimit)
+  }
+}
+
+test "gateway outage is reported, not thrown" {
+  handle Gateway with FakeGateway { up?: false } {
+    assert refund(sample(5000), Money { cents: 10, ccy: USD }) == Err(GatewayDown)
+  }
+}
+
+=== shapes.plat
+// Variants, exhaustive match, traits, and Ruby-style trailing blocks.
+
+type Shape =
+  | Circle(radius: Float)
+  | Rect(w: Float, h: Float)
+
+trait Describe {
+  fn describe(self) -> String
+}
+
+impl Describe for Shape {
+  fn describe(self) -> String {
+    match self {
+      Circle(r) => "circle r=#{r}",
+      Rect(w, h) => "rect #{w}x#{h}",
+    }
+  }
+}
+
+fn area(s: Shape) -> Float {
+  match s {
+    Circle(r) => 3.14159f * r * r,
+    Rect(w, h) => w * h,
+  }
+}
+
+fn main() needs Console {
+  let shapes = [Circle(1.0f), Rect(2.0f, 3.0f), Circle(0.5f)]
+
+  // trailing block: second-class, so it can use `puts` (Console) from main
+  shapes.each { |s| puts("#{s.describe}: area #{s.area}") }
+
+  let big = shapes.filter { |s| s.area > 1.0f }
+  puts("#{big.len} shapes have area > 1")
+
+  // blocks may assign the caller's `var`s
+  var total = 0.0f
+  shapes.each { |s| total += s.area }
+  puts("total area #{total}")
+}

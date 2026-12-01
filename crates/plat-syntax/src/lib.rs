@@ -21,12 +21,15 @@
 //! errors.
 
 pub mod ast;
+mod doc;
 pub mod dump;
+pub mod fmt;
 pub mod lexer;
 pub mod parser;
 pub mod token;
 
 pub use dump::dump;
+pub use fmt::{FormatError, format};
 pub use lexer::{Lexed, lex};
 pub use parser::{Parsed, parse};
 pub use token::{IntSuffix, Keyword, Quote, Token, TokenKind};

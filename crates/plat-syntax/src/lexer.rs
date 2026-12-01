@@ -91,6 +91,9 @@ mod strings;
 pub struct Lexed {
     pub tokens: Vec<Token>,
     pub diagnostics: DiagnosticBag,
+    /// Every comment, doc comments included, in source order. The parser does
+    /// not need them, but the formatter must not lose them (DECISIONS D-26).
+    pub comments: Vec<Span>,
 }
 
 /// Lexes a whole file.
@@ -106,6 +109,7 @@ pub fn lex(file: FileId, source: &SourceFile) -> Lexed {
         tokens: Vec::new(),
         diagnostics: DiagnosticBag::new(),
         interps: Vec::new(),
+        comments: Vec::new(),
         delims: Vec::new(),
         pending_newline: None,
     };
@@ -113,6 +117,7 @@ pub fn lex(file: FileId, source: &SourceFile) -> Lexed {
     Lexed {
         tokens: lexer.tokens,
         diagnostics: lexer.diagnostics,
+        comments: lexer.comments,
     }
 }
 
@@ -126,6 +131,7 @@ struct Lexer<'src> {
     /// The mode stack: one entry per `#{` that has not been closed yet.
     /// Empty means "ordinary code".
     interps: Vec<Interp>,
+    comments: Vec<Span>,
     /// Open delimiters (`(`, `[`, `#[`, `{`, `#{`), innermost last. Decides
     /// whether a newline can be significant (see module docs).
     delims: Vec<TokenKind>,
@@ -347,6 +353,7 @@ impl<'src> Lexer<'src> {
     /// `DocComment` token; `////` is an ordinary comment, as in Rust.
     fn lex_line_comment(&mut self, start: usize) {
         self.eat_while(|c| c != '\n');
+        self.comments.push(self.span_from(start));
         let text = &self.src[start..self.pos];
         if text.starts_with("///") && !text.starts_with("////") {
             self.push(TokenKind::DocComment, start);
@@ -389,6 +396,7 @@ impl<'src> Lexer<'src> {
                 }
             }
         }
+        self.comments.push(self.span_from(start));
     }
 
     // --- Identifiers and keywords ----------------------------------------

@@ -197,11 +197,12 @@ pub(crate) fn show_expr(e: &Expr) -> String {
             format!("{}{{{update}{fields}}}", name.name)
         }
         ExprKind::Lambda(l) => {
-            let params = list(&l.params, |p| match &p.ty {
-                Some(ty) => format!("{}:{}", p.name.name, show_type(ty)),
-                None => p.name.name.clone(),
-            });
-            format!("(\\[{params}] {})", show_expr(&l.body))
+            let params = show_lambda_params(&l.params);
+            let ret = l
+                .ret
+                .as_ref()
+                .map_or(String::new(), |t| format!(" -> {}", show_type(t)));
+            format!("(\\[{params}]{ret} {})", show_expr(&l.body))
         }
         ExprKind::Return(None) => "(return)".into(),
         ExprKind::Return(Some(e)) => format!("(return {})", show_expr(e)),
@@ -248,7 +249,7 @@ pub(crate) fn show_block(b: &Block) -> String {
 }
 
 pub(crate) fn show_block_arg(b: &BlockArg) -> String {
-    let params = list(&b.params, |p| p.name.name.clone());
+    let params = show_lambda_params(&b.params);
     format!("[{params}]{}", show_block(&b.body))
 }
 
@@ -425,9 +426,9 @@ pub(crate) fn show_item(item: &Item) -> String {
                     format!("record {{{fields}}}")
                 }
                 TypeBody::Variants(variants) => {
-                    let variants = list(variants, |v| match v.fields.len() {
-                        0 => v.name.name.clone(),
-                        n => format!("{}/{n}", v.name.name),
+                    let variants = list(variants, |v| match v.fields.as_slice() {
+                        [] => v.name.name.clone(),
+                        fields => format!("{}({})", v.name.name, show_fields(fields)),
                     });
                     format!("variants {variants}")
                 }
@@ -475,4 +476,11 @@ pub(crate) fn show_item(item: &Item) -> String {
         ItemKind::Error => "ERROR".into(),
     });
     out
+}
+
+fn show_lambda_params(params: &[LambdaParam]) -> String {
+    list(params, |p| match &p.ty {
+        Some(ty) => format!("{}:{}", p.name.name, show_type(ty)),
+        None => p.name.name.clone(),
+    })
 }

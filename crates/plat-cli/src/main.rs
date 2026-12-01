@@ -27,6 +27,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 mod check;
 mod explain;
+mod format;
 
 /// Exit code for a usage error: bad arguments, unreadable input, unknown code.
 /// (clap also exits with 2 for argument errors it detects itself.)
@@ -67,10 +68,15 @@ enum Command {
         /// The `.plat` file to run.
         file: std::path::PathBuf,
     },
-    /// Format source files (arrives in M1).
+    /// Rewrite source files in the standard style.
     Fmt {
         /// The `.plat` files to format.
+        #[arg(required = true)]
         files: Vec<std::path::PathBuf>,
+
+        /// Change nothing; exit with 1 if any file is not formatted.
+        #[arg(long)]
+        check: bool,
     },
 }
 
@@ -126,7 +132,7 @@ fn run() -> ExitCode {
         Command::Check { files } => check::run(files, cli.json, color),
         Command::Explain { code } => explain::run(code, cli.json),
         Command::Run { .. } => not_yet("run", "M1"),
-        Command::Fmt { .. } => not_yet("fmt", "M1"),
+        Command::Fmt { files, check } => format::run(files, *check, cli.json, color),
     }
 }
 

@@ -1,0 +1,54 @@
+---
+source: crates/plat-syntax/src/fmt/tests.rs
+expression: "[stable(\"fn main() needs Console{x}\"),\nstable(\"fn main() needs Console, Net\\n{x}\"),\nstable(\"fn f(a:Int)->Int requires a>0{a}\"),\nstable(\"fn f() needs A requires x ensures y { a }\"),\nstable(\"fn f()\\n -> Int { a }\"),\nstable(\"fn f[T:Ord+Show,U](self,x:T)->U where self>0{x}\"),\nstable(\"trait T{fn a(self)->Int requires x\\n fn b(self)}\"),\nstable(\"impl[T:Show]Show for List[T]{pub fn a(self){}}\"),\nstable(\"/// doc\\n#[a] #[b(X, 1)]\\npub fn f(){}\"),\nstable(\"type F = fn(Int)->Int needs Net,Clock\"),\nstable(\"type One = | A\\ntype Id = Id(Int)\"),\nbody(\"while a\\n invariant b\\n invariant c { d }\"),\nbody(\"handle A with B{x:1}{c}\"),].join(\"----\\n\")"
+---
+fn main() needs Console { x }
+----
+fn main()
+  needs Console, Net
+{ x }
+----
+fn f(a: Int) -> Int
+  requires a > 0
+{ a }
+----
+fn f()
+  needs A
+  requires x
+  ensures y
+{ a }
+----
+fn f()
+  -> Int
+{ a }
+----
+fn f[T: Ord + Show, U](self, x: T) -> U where self > 0 { x }
+----
+trait T {
+  fn a(self) -> Int
+    requires x
+  fn b(self)
+}
+----
+impl[T: Show] Show for List[T] { pub fn a(self) {} }
+----
+/// doc
+#[a]
+#[b(X, 1)]
+pub fn f() {}
+----
+type F = fn(Int) -> Int needs Net, Clock
+----
+type One = | A
+type Id = Id(Int)
+----
+fn f() {
+  while a
+    invariant b
+    invariant c
+  { d }
+}
+----
+fn f() {
+  handle A with B { x: 1 } { c }
+}

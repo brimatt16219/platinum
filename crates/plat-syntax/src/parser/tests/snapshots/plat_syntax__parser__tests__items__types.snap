@@ -22,15 +22,15 @@ type Shape =
   | Circle(radius: Float)
   | Rect(w: Float, h: Float)
 ----
-type Shape variants Circle/1 Rect/2
+type Shape variants Circle(radius:Float) Rect(w:Float h:Float)
 
 type Option[T] = Some(T) | None
 ----
-type Option[T] variants Some/1 None
+type Option[T] variants Some(T) None
 
 type Id = Id(Int)
 ----
-type Id variants Id/1
+type Id variants Id(Int)
 
 type One = | A
 ----

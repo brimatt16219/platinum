@@ -116,6 +116,20 @@ Implementation notes (M0):
 
 `code` is always in canonical form (`pt0005` on the command line is accepted and normalized). `area` is the range name from the code table above (`null` for a code outside every range). The MCP `explain` tool returns the same object.
 
+## `plat fmt`
+
+Rewrites files in the standard style (DECISIONS D-34). With `--check` nothing is written, and the exit code is 1 if any file would change. Files with syntax errors are reported as diagnostics and left alone (exit code 1). With `--json`:
+
+```json
+{
+  "schema": "platinum.fmt/v1",
+  "check": false,
+  "files": [ { "file": "a.plat", "changed": true } ]
+}
+```
+
+If any file has syntax errors, the document is the diagnostics one instead, with `"tool": "plat fmt"`.
+
 ## MCP server (`plat mcp`)
 
 Exposes the compiler directly to agents over the Model Context Protocol (stdio transport). Tools:
