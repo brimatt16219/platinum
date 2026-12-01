@@ -49,9 +49,9 @@
 //!
 //! ## What is here so far
 //!
-//! M1 step 3: the core, `import`, types, and patterns. Other declarations are
-//! skipped without a diagnostic until step 6 parses them, so `plat check` does
-//! not call the parser yet.
+//! M1 step 4: the core, `import`, types, patterns, and expressions without
+//! blocks. Other declarations are skipped without a diagnostic until step 6
+//! parses them, so `plat check` does not call the parser yet.
 
 use std::collections::HashSet;
 
@@ -61,13 +61,38 @@ use crate::ast::{Ident, Program};
 use crate::lexer::{Lexed, lex};
 use crate::token::{Keyword, Token, TokenKind};
 
+mod exprs;
 mod items;
 mod literals;
 mod patterns;
 mod types;
 
-/// The deepest nesting allowed (`PT0103`).
+/// How deeply the parser may recurse (`PT0103`).
 const MAX_DEPTH: u32 = 128;
+
+/// How deep the tree may get (`PT0103`). Long chains such as `a + b + ...` make
+/// deep trees without recursion, so this is larger than `MAX_DEPTH`.
+const MAX_HEIGHT: u32 = 1000;
+
+/// What the position of an expression implies. See `exprs.rs`.
+#[derive(Debug, Clone, Copy)]
+struct Ctx {
+    /// In a head, where `{` starts the body (DECISIONS D-24).
+    no_brace: bool,
+    arrow: Arrow,
+}
+
+/// The meaning of `=>`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Arrow {
+    /// Implication, in a contract.
+    Operator,
+    /// The end of a match arm's guard.
+    #[cfg_attr(not(test), expect(dead_code, reason = "used by match, from step 5"))]
+    Ends,
+    /// Neither: `PT0110`.
+    Misplaced,
+}
 
 /// The result of parsing: always a tree, plus every problem found by the lexer
 /// and the parser.
@@ -78,6 +103,10 @@ pub struct Parsed {
 }
 
 /// Lexes and parses one file.
+///
+/// Call this on a thread with at least 16 MB of stack. At the nesting limits,
+/// parsing and then walking the tree took up to 4 MB in a debug build (measured
+/// in M1 step 4), and the main thread on Windows has only 1 MB.
 pub fn parse(file: FileId, source: &SourceFile) -> Parsed {
     let lexed = lex(file, source);
     let mut parser = Parser::new(file, source.text(), &lexed);
@@ -112,6 +141,13 @@ struct Parser<'src> {
     lexer_errors: HashSet<u32>,
     /// Current nesting depth. See `nested`.
     depth: u32,
+    /// The deepest point, measured from the top of the tree, of what `nested`
+    /// is currently building. See `deepen`.
+    deepest: u32,
+    reported_too_deep: bool,
+    ctx: Ctx,
+    /// The closers that enclosing rules are waiting for, innermost last.
+    closers: Vec<TokenKind>,
 }
 
 impl<'src> Parser<'src> {
@@ -128,6 +164,13 @@ impl<'src> Parser<'src> {
             last_error_pos: None,
             lexer_errors: lexer_errors.collect(),
             depth: 0,
+            deepest: 0,
+            reported_too_deep: false,
+            ctx: Ctx {
+                no_brace: false,
+                arrow: Arrow::Misplaced,
+            },
+            closers: Vec::new(),
         }
     }
 
@@ -299,12 +342,45 @@ impl<'src> Parser<'src> {
     /// grammar rule that can contain itself must go through here.
     fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> PResult<T>) -> PResult<T> {
         if self.depth >= MAX_DEPTH {
-            let message = format!("nesting is deeper than {MAX_DEPTH} levels");
-            return Err(self.error_here(codes::NESTING_TOO_DEEP, message, "too deep"));
+            return Err(self.too_deep(format!("nesting is deeper than {MAX_DEPTH} levels")));
         }
         self.depth += 1;
+        let outside = std::mem::replace(&mut self.deepest, self.depth);
         let result = f(self);
+        self.deepest = self.deepest.max(outside);
         self.depth -= 1;
+        result
+    }
+
+    /// Call before wrapping the node built so far in a new one, as a loop does
+    /// for `a + b + c`. Everything below that node moves down by one level.
+    ///
+    /// `deepest` covers what the current `nested` call has built, so adding one
+    /// to it is exactly that move. The other child of the new node is parsed
+    /// afterwards, and `nested` merges it in by taking the maximum.
+    fn deepen(&mut self) -> PResult<()> {
+        if self.deepest >= MAX_HEIGHT {
+            return Err(self.too_deep(format!("expression is deeper than {MAX_HEIGHT} levels")));
+        }
+        self.deepest += 1;
+        Ok(())
+    }
+
+    /// Reports `PT0103`, once per declaration. Every enclosing level would
+    /// otherwise reach the limit again as the parser recovers.
+    fn too_deep(&mut self, message: String) -> Reported {
+        if std::mem::replace(&mut self.reported_too_deep, true) {
+            self.last_error_pos = Some(self.pos);
+            return Reported(());
+        }
+        self.error_here(codes::NESTING_TOO_DEEP, message, "too deep")
+    }
+
+    /// Runs `f` with another context, then restores the current one.
+    fn with_ctx<T>(&mut self, ctx: Ctx, f: impl FnOnce(&mut Self) -> T) -> T {
+        let outer = std::mem::replace(&mut self.ctx, ctx);
+        let result = f(self);
+        self.ctx = outer;
         result
     }
 
@@ -325,37 +401,125 @@ impl<'src> Parser<'src> {
         placeholder: impl Fn(Span) -> Option<T>,
     ) -> PResult<Vec<T>> {
         let opener = self.expect(open)?;
-        let mut elements = Vec::new();
-        loop {
-            self.skip_newlines();
-            if self.eat(close) {
-                return Ok(elements);
-            }
-            if self.at(TokenKind::Eof) || self.at_item_in_first_column() {
-                return Err(self.unclosed(opener));
-            }
+        self.inside(close, |p| {
+            let mut elements = Vec::new();
+            loop {
+                p.skip_newlines();
+                if p.eat(close) {
+                    return Ok(elements);
+                }
+                if p.at_list_end() {
+                    return Err(p.unclosed(opener));
+                }
 
-            let before = self.pos;
-            let start = self.peek().span;
-            if let Ok(parsed) = element(self) {
-                elements.push(parsed);
-                self.skip_newlines();
-                if self.eat(TokenKind::Comma) || self.at(close) {
+                let before = p.pos;
+                let start = p.peek().span;
+                if p.skip_stray_closer(close) {
+                    elements.extend(placeholder(start));
+                    p.eat(TokenKind::Comma);
                     continue;
                 }
-                if self.at(TokenKind::Eof) || self.at_item_in_first_column() {
-                    return Err(self.unclosed(opener));
+                if let Ok(parsed) = element(p) {
+                    elements.push(parsed);
+                    p.skip_newlines();
+                    if p.eat(TokenKind::Comma) || p.at(close) || p.at_list_end() {
+                        continue;
+                    }
+                    p.expected(&format!("`,` or {}", close.describe()));
+                } else {
+                    elements.extend(placeholder(start));
                 }
-                self.expected(&format!("`,` or {}", close.describe()));
-            } else {
-                elements.extend(placeholder(start));
+                p.recover_in_list();
+                // Progress: recovery may have stopped right where it started.
+                if p.pos == before && !p.at(close) && !p.at_list_end() {
+                    p.bump();
+                }
             }
-            self.recover_in_list(close);
-            // Progress: recovery may have stopped right where it started.
-            if self.pos == before && !self.at(close) {
-                self.bump();
+        })
+    }
+
+    /// Parses `open content close`. After an error it skips to just past the
+    /// closer, so the caller can carry on after it.
+    fn delimited<T>(
+        &mut self,
+        open: TokenKind,
+        close: TokenKind,
+        content: impl FnOnce(&mut Self) -> PResult<T>,
+    ) -> PResult<T> {
+        let opener = self.expect(open)?;
+        self.inside(close, |p| {
+            p.skip_newlines();
+            let mut result = content(p);
+            p.skip_newlines();
+            if result.is_ok() && !p.at(close) {
+                result = Err(if p.at_list_end() {
+                    p.unclosed(opener)
+                } else {
+                    p.expected(close.describe())
+                });
+            }
+            while !p.at(close) && !p.at_list_end() {
+                p.recover_in_list();
+                if !p.at(close) && !p.at_list_end() && closes(p.peek_kind()) {
+                    p.bump();
+                }
+            }
+            p.eat(close);
+            result
+        })
+    }
+
+    /// Runs `f` inside delimiters that end with `close`.
+    fn inside<T>(&mut self, close: TokenKind, f: impl FnOnce(&mut Self) -> T) -> T {
+        self.closers.push(close);
+        // Delimiters lift the restrictions of a head, and `=>` cannot end an
+        // arm's guard inside them.
+        let arrow = match self.ctx.arrow {
+            Arrow::Ends => Arrow::Misplaced,
+            other => other,
+        };
+        let ctx = Ctx {
+            no_brace: false,
+            arrow,
+        };
+        let result = self.with_ctx(ctx, f);
+        self.closers.pop();
+        result
+    }
+
+    /// Is the list being parsed over, although its own closer was not found?
+    /// Either the code around it has ended, or the next token closes something
+    /// that was opened earlier: in `f(xs[1)`, the `)` belongs to `f(`.
+    fn at_list_end(&self) -> bool {
+        self.at(TokenKind::Eof) || self.at_item_in_first_column() || self.at_outer_closer()
+    }
+
+    /// Does the next token close an enclosing delimiter, rather than the
+    /// innermost one? The end of an interpolation is a wall: a `)` inside a
+    /// string cannot close a `(` outside it.
+    fn at_outer_closer(&self) -> bool {
+        let kind = self.peek_kind();
+        for (distance, &closer) in self.closers.iter().rev().enumerate() {
+            if closer == kind {
+                return distance > 0;
+            }
+            if closer == TokenKind::InterpEnd {
+                return false;
             }
         }
+        false
+    }
+
+    /// Reports and skips a closer that closes nothing at all.
+    fn skip_stray_closer(&mut self, close: TokenKind) -> bool {
+        let kind = self.peek_kind();
+        let stray = closes(kind) && kind != close && !self.at_list_end();
+        if stray {
+            let message = format!("unmatched {}", kind.describe());
+            self.error_here(codes::UNMATCHED_DELIMITER, message, "nothing is open here");
+            self.bump();
+        }
+        stray
     }
 
     /// Like `comma_list`, but an empty list is an error.
@@ -404,14 +568,14 @@ impl<'src> Parser<'src> {
 
     // --- Recovery ------------------------------------------------------
 
-    /// Skips to just past the next `,`, or to `close`, or to the start of a
+    /// Skips to just past the next `,`, or to a closer, or to the start of a
     /// declaration. Nested delimiters are skipped as a whole.
-    fn recover_in_list(&mut self, close: TokenKind) {
+    fn recover_in_list(&mut self) {
         let mut open = 0usize;
         while !self.at(TokenKind::Eof) && !self.at_item_in_first_column() {
             let kind = self.peek_kind();
             if open == 0 {
-                if kind == close {
+                if closes(kind) {
                     return;
                 }
                 if kind == TokenKind::Comma {
@@ -480,12 +644,12 @@ fn starts_item(kind: TokenKind) -> bool {
 
 fn opens(kind: TokenKind) -> bool {
     use TokenKind::*;
-    matches!(kind, LParen | LBracket | HashBracket | LBrace)
+    matches!(kind, LParen | LBracket | HashBracket | LBrace | InterpStart)
 }
 
 fn closes(kind: TokenKind) -> bool {
     use TokenKind::*;
-    matches!(kind, RParen | RBracket | RBrace)
+    matches!(kind, RParen | RBracket | RBrace | InterpEnd)
 }
 
 #[cfg(test)]

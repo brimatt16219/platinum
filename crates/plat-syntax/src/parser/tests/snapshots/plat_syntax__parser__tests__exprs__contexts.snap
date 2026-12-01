@@ -1,0 +1,7 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+expression: "table(&[\"c == USD { a }\", \"(Money { cents: 1 }) { a }\", \"f(M { c: 1 }) {\"],\nhead)"
+---
+c == USD { a }                           (== c USD)   rest: "{ a }"
+(Money { cents: 1 }) { a }               <Money{cents:1}>   rest: "{ a }"
+f(M { c: 1 }) {                          (call f M{c:1})   rest: "{"

@@ -22,6 +22,7 @@ impl Parser<'_> {
             }
             let start = self.peek().span.start;
             let before = self.pos;
+            self.reported_too_deep = false;
             let kind = match self.parse_item() {
                 Ok(kind) => kind,
                 Err(_) => {

@@ -1,0 +1,10 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+expression: "table(&[\"a => b\", \"a => b => c\", \"a || b => c && d\", \"(a => b) && c\",\n\"all(a => b)\", \"result.ok? => result.unwrap.balance >= 0\",], contract)"
+---
+a => b                                   (=> a b)
+a => b => c                              (=> a (=> b c))
+a || b => c && d                         (=> (|| a b) (&& c d))
+(a => b) && c                            (&& <(=> a b)> c)
+all(a => b)                              (call all (=> a b))
+result.ok? => result.unwrap.balance >= 0 (=> (. result ok?) (>= (. (. result unwrap) balance) 0))

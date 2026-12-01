@@ -1,0 +1,26 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+expression: "table(&[\"a + b * c\", \"a * b + c\", \"a - b - c\", \"a / b * c % d\",\n\"a + b * c |> f\", \"a |> f |> g(1)\", \"a || b && c\", \"a && b || c && d\",\n\"a == b && c != d\", \"a + 1 < b - 1\", \"1..n + 1\", \"a |> f == b |> g\", \"-a + b\",\n\"!a && b\", \"- -a\", \"-a.b\", \"!a.empty?\", \"-1\", \"(a + b) * c\",\n\"a\\n  + b\\n  * c\",], expr)"
+---
+a + b * c                                (+ a (* b c))
+a * b + c                                (+ (* a b) c)
+a - b - c                                (- (- a b) c)
+a / b * c % d                            (% (* (/ a b) c) d)
+a + b * c |> f                           (|> (+ a (* b c)) f)
+a |> f |> g(1)                           (|> (|> a f) (call g 1))
+a || b && c                              (|| a (&& b c))
+a && b || c && d                         (|| (&& a b) (&& c d))
+a == b && c != d                         (&& (== a b) (!= c d))
+a + 1 < b - 1                            (< (+ a 1) (- b 1))
+1..n + 1                                 (.. 1 (+ n 1))
+a |> f == b |> g                         (== (|> a f) (|> b g))
+-a + b                                   (+ (- a) b)
+!a && b                                  (&& (! a) b)
+- -a                                     (- (- a))
+-a.b                                     (- (. a b))
+!a.empty?                                (! (. a empty?))
+-1                                       (- 1)
+(a + b) * c                              (* <(+ a b)> c)
+a
+ + b
+ * c                            (+ a (* b c))

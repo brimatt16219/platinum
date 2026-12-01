@@ -1,0 +1,7 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+expression: "table(&[\"a > 1 => b\", \"f(a => b) => c\"], guard)"
+---
+a > 1 => b                               (> a 1)   rest: "=> b"
+f(a => b) => c                           (call f (=> a b))   rest: "=> c"
+   PT0110 4..6 `=>` is only an operator in contracts

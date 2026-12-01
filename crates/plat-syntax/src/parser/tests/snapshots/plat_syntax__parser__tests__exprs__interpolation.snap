@@ -1,0 +1,28 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+assertion_line: 202
+expression: "table(&[r##\"\"a #{x} b\"\"##, r##\"\"#{a}#{b}\"\"##, r##\"\"\\#{no} #{yes}\\n\"\"##,\nr##\"\"#{f(\"in #{y}\")}\"\"##, r##\"\"#{Money { cents: 1, ccy }}\"\"##,\n\"\\\"\\\"\\\"\\n  a #{x}\\n    b\\n  \\\"\\\"\\\"\", r##\"f(\"#{}\", b)\"##, r##\"f(\"#{+}\", b)\"##,\nr##\"f(\"#{a b}\", b)\"##, r##\"f(\"#{ ) }\", b)\"##, r##\"f(\"#{g(}\", b)\"##,\nr##\"f(\"#{xs[1)}\", b)\"##, r##\"f(\"#{a, b}\", c)\"##,], expr)"
+---
+"a #{x} b"                               (str "a " x " b")
+"#{a}#{b}"                               (str a b)
+"\#{no} #{yes}\n"                        (str "#{no} " yes "\n")
+"#{f("in #{y}")}"                        (str (call f (str "in " y)))
+"#{Money { cents: 1, ccy }}"             (str Money{cents:1 ccy})
+"""
+ a #{x}
+   b
+ """                 (str "a " x "\n  b")
+f("#{}", b)                              (call f (str ERROR) b)
+   PT0100 5..6 expected an expression, found `}` closing an interpolation
+f("#{+}", b)                             (call f (str ERROR) b)
+   PT0100 5..6 expected an expression, found `+`
+f("#{a b}", b)                           (call f (str ERROR) b)
+   PT0100 7..8 expected `}` closing an interpolation, found identifier
+f("#{ ) }", b)                           (call f (str ERROR) b)
+   PT0100 6..7 expected an expression, found `)`
+f("#{g(}", b)                            (call f (str ERROR) b)
+   PT0101 6..7 unclosed `(`
+f("#{xs[1)}", b)                         (call f (str ERROR) b)
+   PT0100 9..10 expected `]`, found `)`
+f("#{a, b}", c)                          (call f (str ERROR) c)
+   PT0100 6..7 expected `}` closing an interpolation, found `,`

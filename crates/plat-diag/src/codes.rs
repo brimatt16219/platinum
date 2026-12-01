@@ -159,6 +159,8 @@ pub const NESTING_TOO_DEEP: Code = Code(103);
 pub const EXPECTED_ITEM: Code = Code(104);
 pub const NUMBER_OUT_OF_RANGE: Code = Code(105);
 pub const INTERPOLATION_NOT_ALLOWED: Code = Code(106);
+pub const CHAINED_OPERATOR: Code = Code(107);
+pub const IMPLICATION_OUTSIDE_CONTRACT: Code = Code(110);
 
 /// All known codes, in ascending order.
 pub static REGISTRY: &[CodeInfo] = &[
@@ -457,6 +459,42 @@ Fix, compare in a guard:
     }
 
 To match the characters `#{` themselves, escape the hash: "\#{id}"."#,
+    },
+    CodeInfo {
+        code: CHAINED_OPERATOR,
+        title: "chained operator",
+        explanation: r#"Comparison and range operators cannot be chained.
+
+In mathematics `a < b < c` means that `b` is between the two. In many
+programming languages it means `(a < b) < c`, which compares a Bool with a
+number. Platinum rejects it, so neither reading is a surprise.
+
+Example:
+
+    0 <= n <= 100             // error: chained comparison
+
+Fix, write both comparisons:
+
+    0 <= n && n <= 100
+
+The same goes for `==`, and for ranges such as `1..5..10`."#,
+    },
+    CodeInfo {
+        code: IMPLICATION_OUTSIDE_CONTRACT,
+        title: "implication outside a contract",
+        explanation: r#"`=>` is the implication operator only in contracts: `requires`, `ensures`,
+`invariant`, `assert`, and `where`.
+
+Elsewhere `=>` separates a match arm's pattern from its body, and allowing both
+would make arms hard to read.
+
+Example:
+
+    let ok = paid => shipped       // error: not a contract
+
+Fix, use `||`, which has the same meaning:
+
+    let ok = !paid || shipped"#,
     },
 ];
 

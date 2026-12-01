@@ -1,0 +1,11 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+expression: "shown.join(\"\\n\")"
+---
+Int where self > 0                             Int where (> self 0)
+Int where self >= 0, ccy: Currency             Int where (>= self 0)   rest: ", ccy: Currency"
+Decimal where self >= 0.00 && self <= 100.00   Decimal where (&& (>= self 0.00d) (<= self 100.00d))
+List[T] where self.len > 0 => ok               List[T] where (=> (> (. self len) 0) ok)
+Int where self > 0 = 5                         Int where (> self 0)   rest: "= 5"
+Int where                                      FAILED
+    PT0100 9..9 expected an expression, found end of file

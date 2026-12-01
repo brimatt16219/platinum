@@ -8,7 +8,7 @@ use crate::lexer::lex;
 use crate::parser::{MAX_DEPTH, PResult, Parser};
 use crate::token::TokenKind;
 
-fn list<T>(items: &[T], show: impl Fn(&T) -> String) -> String {
+pub(super) fn list<T>(items: &[T], show: impl Fn(&T) -> String) -> String {
     let shown: Vec<String> = items.iter().map(show).collect();
     shown.join(" ")
 }
@@ -20,7 +20,7 @@ fn show_fields(fields: &[VariantField]) -> String {
     })
 }
 
-fn show_type(ty: &Type) -> String {
+pub(super) fn show_type(ty: &Type) -> String {
     let needs = |caps: &[crate::ast::Ident]| list(caps, |c| c.name.clone());
     match &ty.kind {
         TypeKind::Named { name, args } if args.is_empty() => name.name.clone(),
@@ -49,7 +49,7 @@ fn show_type(ty: &Type) -> String {
     }
 }
 
-fn show_literal(literal: &Literal) -> String {
+pub(super) fn show_literal(literal: &Literal) -> String {
     match literal {
         Literal::Int {
             value,
@@ -110,7 +110,11 @@ fn show_pattern(pattern: &Pattern) -> String {
 
 /// Parses `src` with one grammar rule. Shows the tree, any input left over, and
 /// the diagnostics.
-fn run<T>(src: &str, rule: fn(&mut Parser<'_>) -> PResult<T>, show: fn(&T) -> String) -> String {
+pub(super) fn run<T>(
+    src: &str,
+    rule: fn(&mut Parser<'_>) -> PResult<T>,
+    show: fn(&T) -> String,
+) -> String {
     let file = source(src);
     let lexed = lex(FileId(0), &file);
     let mut p = Parser::new(FileId(0), file.text(), &lexed);
@@ -143,7 +147,7 @@ fn pat(src: &str) -> String {
     run(src, |p| p.parse_pattern(), show_pattern)
 }
 
-fn table(sources: &[&str], show: fn(&str) -> String) -> String {
+pub(super) fn table(sources: &[&str], show: fn(&str) -> String) -> String {
     list(sources, |s| format!("{s:<40} {}\n", show(s))).replace("\n ", "\n")
 }
 

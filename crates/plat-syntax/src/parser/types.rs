@@ -1,7 +1,6 @@
 //! # Parsing types
 //!
-//! Follows "Types" in `spec/02-grammar.md`. A `where` predicate is an
-//! expression, so it is added in M1 step 4.
+//! Follows "Types" in `spec/02-grammar.md`.
 //!
 //! A type can contain types, so this is the first rule that calls itself.
 //! Every such cycle passes through `parse_type`, which is why that is the one
@@ -27,26 +26,41 @@ fn error_type(span: Span) -> Option<Type> {
 
 #[cfg_attr(not(test), expect(dead_code, reason = "used by items, from step 6"))]
 impl Parser<'_> {
-    /// `union_type = base_type { "|" base_type }`
+    /// `type = union_type [ "where" expr ]`
     pub(super) fn parse_type(&mut self) -> PResult<Type> {
         self.nested(|p| {
             let start = p.peek().span.start;
-            let first = p.parse_base_type()?;
-            if !p.at(TokenKind::Bar) {
-                return Ok(first);
+            let base = p.parse_union_type()?;
+            if !p.eat_keyword(Keyword::Where) {
+                return Ok(base);
             }
-            let mut members = vec![first];
-            while p.eat(TokenKind::Bar) {
-                members.push(p.parse_base_type()?);
-            }
+            let predicate = Box::new(p.parse_predicate()?);
+            let base = Box::new(base);
             Ok(Type {
-                kind: TypeKind::Union(members),
+                kind: TypeKind::Refined { base, predicate },
                 span: p.span_since(start),
             })
         })
     }
 
-    fn parse_base_type(&mut self) -> PResult<Type> {
+    /// `union_type = base_type { "|" base_type }`
+    fn parse_union_type(&mut self) -> PResult<Type> {
+        let start = self.peek().span.start;
+        let first = self.parse_base_type()?;
+        if !self.at(TokenKind::Bar) {
+            return Ok(first);
+        }
+        let mut members = vec![first];
+        while self.eat(TokenKind::Bar) {
+            members.push(self.parse_base_type()?);
+        }
+        Ok(Type {
+            kind: TypeKind::Union(members),
+            span: self.span_since(start),
+        })
+    }
+
+    pub(super) fn parse_base_type(&mut self) -> PResult<Type> {
         let start = self.peek().span.start;
         let kind = match self.peek_kind() {
             TokenKind::UpperIdent => self.parse_named_type()?,

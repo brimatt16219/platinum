@@ -178,6 +178,16 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Why:** 1 gives the value most people expect from the layout, the same on every operating system. 2 keeps the promise that a `Decimal` is exact.
 **Consequence of 3:** in `(fn() -> A needs Net, Int)`, `Int` is read as a capability, so put a function type with `needs` last.
 
+## D-31: Expression details
+**Status:** proposed (M1 step 4).
+**Choice:**
+1. A type on a bar parameter (`|x: Int| ...`) is a single base type: no union and no `where`. Otherwise the closing `|` would read as a union. Use a named type, or the `fn(x: T) -> U { ... }` form, for anything else.
+2. A lambda body, and the operands of `return` and `spawn`, extend as far to the right as possible: `|x| x + 1` is a lambda whose body is `x + 1`.
+3. `(a,)` is an error, since a tuple has at least two values. A tuple index is plain digits: `pair.0`, not `pair.0x0`.
+4. Limits (`PT0103`): 128 levels of parser recursion, and 1000 levels of tree depth, which bounds chains such as `a + a + ...`. The compiler runs on a thread with at least 16 MB of stack; measured use at the limits is up to 4 MB in a debug build.
+**Alternatives:** for 1, require parentheses around union types in lambdas, which needs a grouping syntax for types. For 4, grow the stack on demand (the `stacker` crate), an extra dependency.
+**Why:** 1 and 2 remove ambiguities in the grammar. 4 turns a possible crash into a diagnostic.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.

@@ -1,0 +1,64 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+assertion_line: 254
+expression: "table(&[\"\", \"a +\", \"+ a\", \"a + * b\", \"a < b < c\", \"a == b == c\", \"1..2..3\",\n\"a => b\", \"f(a => b)\", \"f(a b)\", \"f(a, , b)\", \"f(a\", \"f(xs[1)\", \"[a, (b, c]\",\n\"[a, ), b]\", \"xs[]\", \"xs[1\", \"a.\", \"a.Foo\", \"a.0x1\", \"a.1_0\", \"(a,)\",\n\"Money { }\", \"Money { ..m }\", \"Money { cents: 1, ..m }\",\n\"Money { cents 1, ccy }\", \"|x\", \"|x y| z\", \"|x: A | B| x\", \"f($)\",], expr)"
+---
+                                         FAILED
+   PT0100 0..0 expected an expression, found end of file
+a +                                      FAILED
+   PT0100 3..3 expected an expression, found end of file
++ a                                      FAILED   rest: "+ a"
+   PT0100 0..1 expected an expression, found `+`
+a + * b                                  FAILED   rest: "* b"
+   PT0100 4..5 expected an expression, found `*`
+a < b < c                                (< (< a b) c)
+   PT0107 6..7 comparisons cannot be chained
+a == b == c                              (== (== a b) c)
+   PT0107 7..9 comparisons cannot be chained
+1..2..3                                  (.. (.. 1 2) 3)
+   PT0107 4..6 ranges cannot be chained
+a => b                                   (=> a b)
+   PT0110 2..4 `=>` is only an operator in contracts
+f(a => b)                                (call f (=> a b))
+   PT0110 4..6 `=>` is only an operator in contracts
+f(a b)                                   (call f a)
+   PT0100 4..5 expected `,` or `)`, found identifier
+f(a, , b)                                (call f a ERROR b)
+   PT0100 5..6 expected an expression, found `,`
+f(a                                      FAILED
+   PT0101 1..2 unclosed `(`
+f(xs[1)                                  (call f ERROR)
+   PT0101 4..5 unclosed `[`
+[a, (b, c]                               [a ERROR]
+   PT0101 4..5 unclosed `(`
+[a, ), b]                                [a ERROR b]
+   PT0102 4..5 unmatched `)`
+xs[]                                     FAILED
+   PT0100 3..4 expected an expression, found `]`
+xs[1                                     FAILED
+   PT0101 2..3 unclosed `[`
+a.                                       FAILED
+   PT0100 2..2 expected a field or method name, found end of file
+a.Foo                                    FAILED   rest: "Foo"
+   PT0100 2..5 expected a field or method name, found type or constructor name
+a.0x1                                    FAILED   rest: "0x1"
+   PT0100 2..5 expected a tuple index such as `0`, found integer literal
+a.1_0                                    FAILED   rest: "1_0"
+   PT0100 2..5 expected a tuple index such as `0`, found integer literal
+(a,)                                     <a>
+   PT0100 0..4 a tuple needs at least two values
+Money { }                                Money{}
+   PT0100 6..9 expected a field between `{` and `}`
+Money { ..m }                            Money{..m }
+   PT0100 6..13 a record update needs at least one field to change
+Money { cents: 1, ..m }                  Money{cents:1}
+   PT0100 18..20 `..` must come first in a record
+Money { cents 1, ccy }                   Money{cents ccy}
+   PT0100 14..15 expected `,` or `}`, found integer literal
+|x                                       FAILED
+   PT0100 2..2 expected `,` or `|`, found end of file
+|x y| z                                  FAILED   rest: "y| z"
+   PT0100 3..4 expected `,` or `|`, found identifier
+|x: A | B| x                             (\[x:A] B)   rest: "| x"
+f($)                                     (call f ERROR)
+   PT0001 2..3 unexpected character `$`

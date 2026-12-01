@@ -1,0 +1,24 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+expression: "table(&[\"()\", \"(a)\", \"(a, b)\", \"[]\", \"[1, 2, 3,]\", \"USD\", \"Some(x)\",\n\"Money { cents: 1250, ccy }\", \"Account { ..acct, balance: 0 }\", \"|x| x + 1\",\n\"|| 42\", \"|x: Int, y| x\", \"|x| |y| x + y\", \"f(|x| x, y)\", \"return\",\n\"return a + b\", \"a || return b\", \"break\", \"spawn Db.find_user(id)\",\nr#\"r\"raw\"\"#,], expr)"
+---
+()                                       ()
+(a)                                      <a>
+(a, b)                                   (tuple a b)
+[]                                       []
+[1, 2, 3,]                               [1 2 3]
+USD                                      USD
+Some(x)                                  (call Some x)
+Money { cents: 1250, ccy }               Money{cents:1250 ccy}
+Account { ..acct, balance: 0 }           Account{..acct balance:0}
+|x| x + 1                                (\[x] (+ x 1))
+|| 42                                    (\[] 42)
+|x: Int, y| x                            (\[x:Int y] x)
+|x| |y| x + y                            (\[x] (\[y] (+ x y)))
+f(|x| x, y)                              (call f (\[x] x) y)
+return                                   (return)
+return a + b                             (return (+ a b))
+a || return b                            (|| a (return b))
+break                                    break
+spawn Db.find_user(id)                   (spawn (.find_user Db id))
+r"raw"                                   "raw"

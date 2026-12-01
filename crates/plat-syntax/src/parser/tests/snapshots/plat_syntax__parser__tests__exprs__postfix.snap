@@ -1,0 +1,29 @@
+---
+source: crates/plat-syntax/src/parser/tests/exprs.rs
+expression: "table(&[\"f()\", \"f(a, b,)\", \"f(cents: 5000, x)\", \"f(a)(b)\", \"x.f\", \"x.f.g\",\n\"x.f(a).g(b)\", \"xs[0][1]\", \"xs[i + 1].f\", \"pair.0.1\", \"f(a)?\", \"f(a)?.b?.c\",\n\"(a)?\", \"xs.empty?\", \"task.test.result\", \"result.unwrap.0.balance\",\n\"self.cents / 100\", \"Gateway.refund(p.id, amt)\", \"f(\\n  a,\\n  b\\n)\",\n\"xs\\n  .map(f)\\n  .sum\",], expr)"
+---
+f()                                      (call f)
+f(a, b,)                                 (call f a b)
+f(cents: 5000, x)                        (call f cents:5000 x)
+f(a)(b)                                  (call (call f a) b)
+x.f                                      (. x f)
+x.f.g                                    (. (. x f) g)
+x.f(a).g(b)                              (.g (.f x a) b)
+xs[0][1]                                 (index (index xs 0) 1)
+xs[i + 1].f                              (. (index xs (+ i 1)) f)
+pair.0.1                                 (. (. pair 0) 1)
+f(a)?                                    (? (call f a))
+f(a)?.b?.c                               (. (. (? (call f a)) b?) c)
+(a)?                                     (? <a>)
+xs.empty?                                (. xs empty?)
+task.test.result                         (. (. task test) result)
+result.unwrap.0.balance                  (. (. (. result unwrap) 0) balance)
+self.cents / 100                         (/ (. self cents) 100)
+Gateway.refund(p.id, amt)                (.refund Gateway (. p id) amt)
+f(
+ a,
+ b
+)                            (call f a b)
+xs
+ .map(f)
+ .sum                      (. (.map xs f) sum)
