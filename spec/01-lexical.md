@@ -60,7 +60,7 @@ Number literal rules (DECISIONS D-22):
 - Base prefixes are lowercase only (`0x`, `0b`); hex digits may be either case. There are no octal literals. Leading zeros are allowed (`007` is 7).
 - A `.` starts a fractional part only when a digit follows it, so `1..5` and `1.max(2)` keep their `.`. Directly after a `.` token no fraction is read, so tuple access `pair.0.1` means `(pair.0).1`.
 
-String escapes: `\n \t \r \\ \" \# \u{1F600}`. Interpolation `#{expr}` requires `expr` to implement `Show`.
+String escapes: `\n \t \r \\ \" \# \u{1F600}`. Interpolation `#{expr}` requires `expr` to implement `Show`. A `Float` is shown as the shortest text that reads back as the same value, always with a decimal point or exponent: `1.0`, not `1` (DECISIONS D-28).
 
 String literal rules (DECISIONS D-23):
 

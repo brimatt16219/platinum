@@ -123,6 +123,38 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Alternatives:** Rust-style multi-line ordinary strings; raw strings spanning lines. Rejected because keeping ordinary and raw strings on one line means a missing quote is reported on the line where it happened, instead of swallowing the rest of the file.
 **Why:** one rule for "which strings span lines" (only `"""`), precise error locations, and a token stream the parser can trust even after errors.
 
+## D-24: In a head position, `{` starts the body
+**Status:** accepted (2026-11-30, M1 plan choice A). Corrects `spec/02-grammar.md`.
+**Problem:** the grammar used `expr` for contract clauses and `handle`. With header newlines skipped (D-21), `ensures result.balance == acct.balance + amt` NL `{` parses as the trailing-block call `amt { ... }`, swallowing the function body. `expr_nb` also did not exclude record literals, so `if c == USD { ... }` was ambiguous.
+**Choice:** in `if`, `while`, `for`, `match`, `handle`, `needs`/`requires`/`ensures`/`invariant` clauses, and a return-type `where`, an unparenthesized `{` starts the body: no trailing block and no record literal. Inside `( )`, `[ ]`, or a nested `{ }` the restriction is lifted. One exception: in a `handle` head, `UIDENT {` is a record literal when the brace is followed by `}`, `..`, `name:`, or `name,`.
+**Alternatives:** no `handle` exception (parenthesize the record). Rejected because it makes the most common test setup noisy.
+**Consequence:** a handler that is a bare `UIDENT` whose body is empty (`handle Db with Mem {}`) reads `{}` as the record; write the body as a second block.
+
+## D-25: The AST is a `Box` tree
+**Status:** accepted (2026-11-30, M1 plan choice B).
+**Alternatives:** an arena with `ExprId(u32)`.
+**Why:** the most direct form to read and pattern-match, and the AST is short-lived. M2's HIR may use ids, where attaching types to nodes makes them worthwhile.
+
+## D-26: Comments are kept in a side list
+**Status:** accepted (2026-11-30, M1 plan choice C).
+**Choice:** `Lexed` gains `comments` with spans. The parser ignores them; `plat fmt` reinserts them by position. A comment may move slightly but must never be lost, which a test enforces.
+**Alternatives:** a lossless syntax tree. Better fidelity, much larger design; may be revisited for the LSP (M5).
+
+## D-27: The M1 interpreter resolves methods and `name?` at run time
+**Status:** accepted (2026-11-30, M1 plan choice D). Temporary: M2 replaces it with static resolution.
+**Choice:** `x.f` uses the order in `spec/02-grammar.md`, decided from the runtime value. `name?` means `(name)?` when no `name?` exists and `name` holds a `Result` or `Option`.
+**Alternatives:** leave both out of M1. Rejected: `examples/shapes.plat` uses `s.area`.
+
+## D-28: Smaller grammar gaps
+**Status:** accepted (2026-11-30, proposed in the M1 plan).
+**Choice:**
+1. Record construction accepts a leading functional update: `Account { ..acct, balance: x }`. Used in `spec/03-types.md` and `examples/bank.plat`, but missing from the grammar.
+2. After a `.`, a keyword is accepted as a name, so `import std.test` and `import std.result` parse.
+3. `else` may start a line after the `}` of an `if`; the parser looks past the `Newline`.
+4. A `Float` is shown as the shortest text that reads back as the same value, always with a decimal point or exponent: `1.0`, not `1`.
+**Alternatives:** rename the modules; require `else` on the same line as `}`, as Go does.
+**Why:** 1 and 2 make the spec's own code parse. 3 cannot change meaning, since no statement starts with `else`. 4 is needed for reproducible `foo.stdout` golden tests.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.

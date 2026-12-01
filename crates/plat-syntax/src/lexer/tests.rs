@@ -576,3 +576,113 @@ fn check_string_structure(tokens: &[crate::token::Token]) -> Result<(), String> 
     }
     Ok(())
 }
+
+// --- M1 step 0: defects found in the M0 audit -------------------------------
+
+#[test]
+fn exponent_underscores_follow_the_digit_rule() {
+    // D-22 rule 1 applies to every run of digits, exponents included.
+    for bad in ["1e5_f", "1e5__0f", "1.5e-3_f", "2E+1_f"] {
+        let lexed = lex_str(bad);
+        let codes: Vec<String> = lexed
+            .diagnostics
+            .iter()
+            .map(|d| d.code.to_string())
+            .collect();
+        assert_eq!(codes, ["PT0005"], "{bad}");
+        assert_eq!(lexed.tokens[0].kind, TokenKind::Float, "{bad}");
+    }
+    for good in ["1e1_0f", "1.5e-1_0f"] {
+        assert!(lex_str(good).diagnostics.is_empty(), "{good}");
+    }
+}
+
+#[test]
+fn mismatched_closers_keep_newlines_working() {
+    // (source, number of Newline tokens expected)
+    for (src, expected) in [
+        ("let s = \"#{f(}\"\nlet b = 1\n", 2),
+        ("let s = \"#{xs[}\"\nlet b = 1\n", 2),
+        ("let s = \"\"\"#{f(}\"\"\"\nlet b = 1\n", 2),
+        // A stray `)` inside an interpolation must not close the `(` outside
+        // it: the newline is still inside `f( ... )`.
+        ("f(\"#{)}\"\n)\nx\n", 2),
+        // A `}` closes its `{` even when a `(` inside was left open.
+        ("fn f() { g(1 }\nlet b = 1\n", 2),
+        // A stray `)` in a block does not close anything: both newlines count.
+        ("{\nx )\ny\n}\n", 3),
+        // ... and does not reach past the block to an outer `(`.
+        ("f({\nx )\ny\n}\n)\nz\n", 4),
+    ] {
+        let got = kinds(src)
+            .into_iter()
+            .filter(|k| *k == TokenKind::Newline)
+            .count();
+        assert_eq!(got, expected, "{src:?}\n{}", layout(src));
+    }
+}
+
+/// A mistake inside a one-line string must not affect later lines. For every
+/// short string body: if line 1 opens no delimiter *outside* a string, the
+/// newline that ends line 1 must be emitted.
+///
+/// `check_newlines` only proves that emitted newlines are valid. This proves
+/// that an expected one is not missing.
+#[test]
+fn string_mistakes_never_swallow_the_next_newline() {
+    use TokenKind::*;
+    let alphabet = ['"', '#', '{', '}', '(', ')', '[', ']', 'x'];
+    let mut bodies = vec![String::new()];
+    let mut frontier = bodies.clone();
+    for _ in 0..5 {
+        frontier = frontier
+            .iter()
+            .flat_map(|s| alphabet.iter().map(move |c| format!("{s}{c}")))
+            .collect();
+        bodies.extend(frontier.iter().cloned());
+    }
+
+    let mut checked = 0;
+    for body in &bodies {
+        let src = format!("\"{body}\nlet y = 1\n");
+        let tokens = lex_str(&src).tokens;
+        let line_end = body.len() + 1;
+
+        let mut depth = 0usize;
+        let mut opens_outside = false;
+        // Triple-quoted strings may legitimately contain the newline.
+        let triple = |k: TokenKind| {
+            matches!(
+                k,
+                Str {
+                    quote: crate::token::Quote::Triple
+                } | StrStart {
+                    quote: crate::token::Quote::Triple
+                }
+            )
+        };
+        if tokens.iter().any(|t| triple(t.kind)) {
+            continue;
+        }
+        for t in tokens.iter().filter(|t| (t.span.start as usize) < line_end) {
+            match t.kind {
+                InterpStart => depth += 1,
+                InterpEnd => depth = depth.saturating_sub(1),
+                LParen | LBracket | LBrace | HashBracket if depth == 0 => opens_outside = true,
+                _ => {}
+            }
+        }
+        if opens_outside {
+            continue;
+        }
+        checked += 1;
+        assert!(
+            tokens
+                .iter()
+                .any(|t| t.kind == Newline && t.span.start as usize == line_end),
+            "newline after line 1 is missing for {src:?}\n{}",
+            layout(&src)
+        );
+    }
+    assert!(checked > 10_000, "only {checked} inputs were checked");
+}

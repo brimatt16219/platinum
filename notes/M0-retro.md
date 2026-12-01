@@ -1,6 +1,6 @@
 # M0 retro: Foundations
 
-Finished 2026-11-26, in 13 steps (one commit each, plus decision commits).
+Finished 2026-11-26, in 13 steps. Figures corrected and known defects added on 2026-11-30, after an audit at the start of M1.
 
 ## What was built
 
@@ -11,7 +11,7 @@ Finished 2026-11-26, in 13 steps (one commit each, plus decision commits).
 | `plat-cli` | `plat check [--json] [--color]`, `plat explain [--json]`, stubs for `run` and `fmt`; exit codes 0 / 1 / 2 |
 | `tests/ui/lex/` | 11 golden tests, a harness with bless mode, and a check that every lexer code has a test |
 
-Numbers: about 3,800 lines of Rust in `src/` (5,200 with tests), 107 tests (unit, snapshot, doc, CLI integration, golden), 31 reviewed snapshots. The robustness test lexes about 66,000 generated inputs on every `cargo test` and checks that the lexer never panics and its output is always well formed.
+Numbers: about 3,800 lines of Rust in `src/` (5,000 with tests), 107 tests (unit, snapshot, doc, CLI integration, golden), 43 snapshots. The robustness test lexes about 82,800 generated inputs on every `cargo test` and checks that the lexer never panics and its output is always well formed.
 
 All three ROADMAP "done when" criteria hold: `plat check --json` reports lexical errors in the v1 schema, every token kind has snapshot coverage, and `plat explain PT0001` works.
 
@@ -30,6 +30,14 @@ All three ROADMAP "done when" criteria hold: `plat check --json` reports lexical
 4. **Line endings are part of the data.** With `core.autocrlf=true`, a fresh clone would have shifted every byte offset and broken golden tests on any other machine. `.gitattributes` now pins LF.
 5. **Small consistency tests pay off.** "Every explanation has an example" caught drift on its first run; "checked at least N examples" caught a wrong assumption about how many there are.
 6. **Error recovery is mostly about one case.** The single heuristic for `puts("total: #{n")` (a quote inside an interpolation with no `}` left on the line ends the string) turns a cascade of confusing errors into exactly one correct one.
+
+## Known defects (found in the M1 audit; 1 and 2 fixed in M1 step 0)
+
+1. **Exponent underscores are not checked.** `1e5_f` and `1e5__0f` are accepted, but D-22 rule 1 says they are `PT0005`. `lex_number` validates the integer and fraction digits and skips the exponent digits.
+2. **A mismatched closer corrupts newline handling.** In `"#{f(}"`, the `}` pops the `(` and leaves `#{` on the `delims` stack, so no `Newline` is emitted for the rest of the file. No diagnostic is produced either.
+3. **An unclosed `(` or `[` suppresses newlines until an enclosing `}` (or the end of the file).** This is inherent to the rule, but it means the parser cannot rely on `Newline` alone to recover.
+
+The robustness test missed 2 because it checks that newlines that *are* emitted are valid, not that expected ones are present. Step 0 added a generated test for that (`string_mistakes_never_swallow_the_next_newline`). Item 3 remains: the parser must also recover at keywords that start an item or statement.
 
 ## Carried into M1 (the parser's obligations)
 

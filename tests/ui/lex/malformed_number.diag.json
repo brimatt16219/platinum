@@ -116,11 +116,34 @@
       },
       "secondary": [],
       "severity": "error"
+    },
+    {
+      "code": "PT0005",
+      "docs": "plat explain PT0005",
+      "fixes": [],
+      "message": "misplaced `_` in number literal",
+      "notes": [],
+      "primary": {
+        "end": {
+          "col": 13,
+          "line": 7,
+          "offset": 140
+        },
+        "file": "lex/malformed_number.plat",
+        "label": "`_` must sit between two digits",
+        "start": {
+          "col": 12,
+          "line": 7,
+          "offset": 139
+        }
+      },
+      "secondary": [],
+      "severity": "error"
     }
   ],
   "schema": "platinum.diagnostics/v1",
   "summary": {
-    "errors": 5,
+    "errors": 6,
     "warnings": 0
   },
   "tool": "plat check"

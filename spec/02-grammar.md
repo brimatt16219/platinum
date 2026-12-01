@@ -15,7 +15,8 @@ attribute     = "#[" LIDENT [ "(" attr_arg { "," attr_arg } ")" ] "]" ;   (* #[d
 attr_arg      = LIDENT | UIDENT | literal ;
 
 import_decl   = "import" module_path [ "as" LIDENT ] [ "{" import_list "}" ] NL ;
-module_path   = LIDENT { "." LIDENT } ;
+module_path   = LIDENT { "." name } ;
+name          = LIDENT | keyword ;                      (* after a `.`, a keyword is an ordinary name: `std.test` (D-28) *)
 import_list   = ( LIDENT | UIDENT ) { "," ( LIDENT | UIDENT ) } [ "," ] ;
 
 const_decl    = "const" UIDENT ":" type "=" expr NL ;
@@ -27,8 +28,8 @@ generic       = UIDENT [ ":" UIDENT { "+" UIDENT } ] ;
 params        = param { "," param } [ "," ] ;
 param         = ( "self" | LIDENT ":" type ) ;
 clause        = "needs" cap_list
-              | "requires" expr
-              | "ensures" expr ;
+              | "requires" expr_nb
+              | "ensures" expr_nb ;
 cap_list      = UIDENT { "," UIDENT } ;
 
 type_decl     = [ "opaque" ] "type" UIDENT [ generics ] "=" type_body NL ;
@@ -72,8 +73,8 @@ block         = "{" { stmt } [ expr ] "}" ;           (* value of a block is its
 stmt          = "let" pattern [ ":" type ] "=" expr NL
               | "var" LIDENT [ ":" type ] "=" expr NL
               | place assign_op expr NL
-              | "while" expr_nb { "invariant" expr } block
-              | "for" pattern "in" expr_nb { "invariant" expr } block
+              | "while" expr_nb { "invariant" expr_nb } block
+              | "for" pattern "in" expr_nb { "invariant" expr_nb } block
               | "return" [ expr ] NL
               | "break" NL | "continue" NL
               | "assert" expr [ "," STRING ] NL
@@ -82,7 +83,7 @@ assign_op     = "=" | "+=" | "-=" | "*=" | "/=" ;
 place         = LIDENT { "." LIDENT | "[" expr "]" } ;
 ```
 
-`expr_nb` ("no block") is an expression in which a trailing block is not allowed at the top level. It is used in `if`, `while`, `for`, and `match` heads so that `if ready { ... }` parses the `{` as the body, not as a block argument to `ready`. Parenthesize to pass a block in a head: `if (xs.any? { |x| x > 3 }) { ... }`.
+`expr_nb` ("no block") is an expression in which a trailing block is not allowed at the top level. An unparenthesized record literal is not allowed there either, so `if c == USD { ... }` reads `{` as the body. It is used in `if`, `while`, `for`, `match`, and `handle` heads, in contract clauses and loop invariants, and for a `where` predicate in a return type (DECISIONS D-24), so that `if ready { ... }` parses the `{` as the body, not as a block argument to `ready`. Parenthesize to pass a block in a head: `if (xs.any? { |x| x > 3 }) { ... }`. One exception: in a `handle` head, `UIDENT {` followed by `}`, `..`, `name:`, or `name,` is a record literal, so `handle Gateway with FakeGateway { up?: true } { ... }` works without parentheses.
 
 ## Expressions
 
@@ -95,7 +96,7 @@ primary       = literal
               | "(" expr ")"
               | "(" expr "," expr { "," expr } ")"      (* tuple *)
               | "[" [ expr { "," expr } [ "," ] ] "]"   (* list literal *)
-              | UIDENT "{" field_init { "," field_init } [ "," ] "}"   (* record construction *)
+              | UIDENT "{" [ ".." expr "," ] field_init { "," field_init } [ "," ] "}"   (* record construction; `..expr` copies the remaining fields *)
               | block
               | if_expr | match_expr
               | lambda
@@ -104,7 +105,7 @@ primary       = literal
 
 field_init    = LIDENT [ ":" expr ] ;                  (* `{ cents }` shorthand for `{ cents: cents }` *)
 
-if_expr       = "if" expr_nb block [ "else" ( if_expr | block ) ] ;
+if_expr       = "if" expr_nb block [ "else" ( if_expr | block ) ] ;   (* a newline may precede "else" (D-28) *)
 match_expr    = "match" expr_nb "{" { arm } "}" ;
 arm           = pattern [ "if" expr ] "=>" ( expr | block ) [ "," ] ;
 
@@ -114,10 +115,10 @@ block_arg     = "{" "|" [ lparams ] "|" { stmt } [ expr ] "}"   (* trailing bloc
               | "{" { stmt } [ expr ] "}" ;            (* zero-param trailing block *)
 lparams       = LIDENT [ ":" type ] { "," LIDENT [ ":" type ] } ;
 
-handle_expr   = "handle" UIDENT "with" expr block ;
+handle_expr   = "handle" UIDENT "with" expr_nb block ;
 scope_expr    = "scope" block ;
 
-postfix       = primary { call_suffix | "." LIDENT [ call_suffix ] | "." INT | "[" expr "]" | "?" } ;
+postfix       = primary { call_suffix | "." name [ call_suffix ] | "." INT | "[" expr "]" | "?" } ;
 call_suffix   = "(" [ args ] ")" [ block_arg ]
               | block_arg ;                            (* `xs.each { |x| ... }` with no parens *)
 args          = arg { "," arg } [ "," ] ;

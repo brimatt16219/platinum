@@ -218,17 +218,53 @@ impl<'src> Lexer<'src> {
             | TokenKind::HashBracket
             | TokenKind::LBrace
             | TokenKind::InterpStart => self.delims.push(kind),
-            // Closers pop whatever is on top, matching or not. Reporting a
-            // mismatched `(]` is the parser's job; the lexer only needs a
-            // sensible guess for newline significance.
             TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace | TokenKind::InterpEnd => {
-                self.delims.pop();
+                self.close_delim(kind);
             }
             _ => {}
         }
 
         let span = self.span_from(start);
         self.tokens.push(Token::new(kind, span));
+    }
+
+    /// Updates the delimiter stack for a closing token. Reporting mismatches
+    /// is the parser's job; here the goal is that one mistake does not change
+    /// which newlines count on later lines.
+    ///
+    /// A closer looks outward for its own opener and discards anything left
+    /// open inside it: in `"#{f(}"` the `}` closes `#{` and drops the `(`. How
+    /// far it may look depends on how strong the closer is:
+    ///
+    /// - the end of an interpolation always reaches its `#{`,
+    /// - `}` looks past `(` and `[`, but not out of an interpolation,
+    /// - `)` and `]` also stop at `{`, so a stray `)` in a block cannot close
+    ///   a parenthesis outside the block.
+    ///
+    /// A closer that finds no opener is stray, and changes nothing.
+    fn close_delim(&mut self, closer: TokenKind) {
+        use TokenKind::*;
+        for i in (0..self.delims.len()).rev() {
+            let open = self.delims[i];
+            let matches = match closer {
+                RParen => open == LParen,
+                RBracket => matches!(open, LBracket | HashBracket),
+                RBrace => open == LBrace,
+                _ => open == InterpStart,
+            };
+            if matches {
+                self.delims.truncate(i);
+                return;
+            }
+            let blocked = match closer {
+                InterpEnd => false,
+                RBrace => open == InterpStart,
+                _ => matches!(open, InterpStart | LBrace),
+            };
+            if blocked {
+                return;
+            }
+        }
     }
 
     /// Newlines only matter at the top level or directly inside a `{ }` block.
@@ -510,7 +546,12 @@ impl<'src> Lexer<'src> {
                 if matches!(self.peek(), Some('+' | '-')) {
                     self.pos += 1;
                 }
+                let exp_start = self.pos;
                 self.eat_while(|c| c.is_ascii_digit() || c == '_');
+                let exp = &self.src[exp_start..self.pos];
+                if let Some(d) = self.check_underscores(exp, exp_start) {
+                    note_problem(d);
+                }
                 has_exponent = true;
             }
         }
