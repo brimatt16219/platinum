@@ -47,12 +47,6 @@
 //!   first is a consequence of it, so it is dropped.
 //! - **Every loop makes progress.** A loop that might consume nothing must skip
 //!   a token itself. Otherwise bad input could make the parser run forever.
-//!
-//! ## What is here so far
-//!
-//! M1 step 5: everything except declarations other than `import`. Those are
-//! skipped without a diagnostic until step 6 parses them, so `plat check` does
-//! not call the parser yet.
 
 use std::cell::Cell;
 use std::collections::HashSet;

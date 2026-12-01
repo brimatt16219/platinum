@@ -5,6 +5,7 @@
 
 mod blocks;
 mod exprs;
+mod items;
 mod shapes;
 
 use plat_diag::{FileId, SourceFile};
@@ -154,11 +155,8 @@ fn any_token_sequence_is_handled() {
             assert!(file.slice(span).is_some(), "{src:?}");
             end = span.end;
         }
-        let skipped = |text: &str| text.starts_with("fn");
-        let silent_error = parsed.program.items.iter().any(|item| {
-            let text = file.slice(item.span).unwrap_or("");
-            item.kind == ItemKind::Error && !skipped(text)
-        });
+        let mut items = parsed.program.items.iter();
+        let silent_error = items.any(|item| item.kind == ItemKind::Error);
         assert!(
             !silent_error || parsed.diagnostics.has_errors(),
             "an error node without a diagnostic: {src:?}"

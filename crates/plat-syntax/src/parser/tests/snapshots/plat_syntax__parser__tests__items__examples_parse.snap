@@ -1,0 +1,61 @@
+---
+source: crates/plat-syntax/src/parser/tests/items.rs
+expression: all
+---
+=== bank.plat
+type Account record {id:Int balance:refined open?:Bool}
+pub fn deposit(acct:Account amt:refined) -> Account requires (. acct open?) ensures (== (. result balance) (+ (. acct balance) amt)) {=> Account{..acct balance:(+ (. acct balance) amt)}}
+pub fn withdraw(acct:Account amt:refined) -> Result[Account (or Closed Insufficient)] ensures (=> (. result ok?) (== (. (. result unwrap) balance) (- (. acct balance) amt))) {(if (! (. acct open?)) {=> (return (call Err Closed))}); (if (> amt (. acct balance)) {=> (return (call Err Insufficient))}); => (call Ok Account{..acct balance:(- (. acct balance) amt)})}
+(1 docs) pub fn transfer(from:Account to:Account amt:refined) -> Result[(tuple Account Account) (or Closed Insufficient)] requires (. to open?) ensures (=> (. result ok?) (== (+ (. (. (. result unwrap) 0) balance) (. (. (. result unwrap) 1) balance)) (+ (. from balance) (. to balance)))) {let f (? (call withdraw from amt)); let t (call deposit to amt); => (call Ok (tuple f t))}
+(1 docs) pub fn total_balance(accts:List[Account]) -> Int ensures (>= result 0) {var sum 0; var i 0; while (< i (. accts len)) inv (>= i 0) inv (>= sum 0) {sum Add (. (index accts i) balance); i Add 1}; => sum}
+
+=== bank_fee.plat
+const FEE:Int 1
+type Account record {id:Int balance:refined open?:Bool}
+pub fn withdraw_with_fee(acct:Account amt:refined) -> Result[Account Insufficient] {(if (> amt (. acct balance)) {=> (return (call Err Insufficient))}); => (call Ok Account{..acct balance:(- (- (. acct balance) amt) FEE)})}
+
+=== missing_needs.plat
+pub fn greet(name:String) {=> (call puts (str "hi " name))}
+
+=== non_exhaustive.plat
+type Currency variants USD EUR GBP
+fn symbol(c:Currency) -> String {=> (match c <USD -> "$"> <EUR -> "€">)}
+
+=== dashboard.plat
+type User record {id:Int name:String}
+type Feed record {items:List[String]}
+type Dashboard record {user:User feed:Feed}
+cap Db
+    fn find_user(id:Int) -> Result[User NotFound]
+cap Http
+    fn get_feed(id:Int) -> Result[Feed Timeout(after:Int)]
+pub fn load_dashboard(id:Int) -> Result[Dashboard (or NotFound Timeout(after:Int))] needs Async Db Http {=> (scope {let user (spawn (.find_user Db id)); let feed (spawn (.get_feed Http id)); => (call Ok Dashboard{user:(. user await?) feed:(. feed await?)})})}
+
+=== hello.plat
+fn main() needs Console {let name "Platinum"; => (call puts (str "Hello from " name "!"))}
+
+=== refund.plat
+@derive(Eq Show) type Currency variants USD EUR GBP
+@derive(Eq Show) type Money record {cents:refined ccy:Currency}
+@derive(Eq Show) opaque type PaymentId alias String
+type Payment record {id:PaymentId amount:Money refunded:refined closed?:Bool}
+@derive(Eq Show) type Refund record {payment:PaymentId amount:Money}
+cap Gateway
+    fn refund(id:PaymentId amt:Money) -> Result[Refund GatewayDown]
+(1 docs) pub fn refund(p:Payment amt:Money) -> Result[Refund (or Closed OverLimit CurrencyMismatch GatewayDown)] needs Gateway ensures (=> (. result ok?) (<= (+ (. (. (. result unwrap) amount) cents) (. p refunded)) (. (. p amount) cents))) {(if (. p closed?) {=> (return (call Err Closed))}); (if (!= (. amt ccy) (. (. p amount) ccy)) {=> (return (call Err CurrencyMismatch))}); (if (> (+ (. amt cents) (. p refunded)) (. (. p amount) cents)) {=> (return (call Err OverLimit))}); let _ (? (.refund Gateway (. p id) amt)); => (call Ok Refund{payment:(. p id) amount:amt})}
+type FakeGateway record {up?:Bool}
+impl Gateway[] for FakeGateway
+    fn refund(self id:PaymentId amt:Money) -> Result[Refund GatewayDown] {=> (if (. self up?) {=> (call Ok Refund{payment:id amount:amt})} else {=> (call Err GatewayDown)})}
+fn sample(cents:refined) -> Payment {=> Payment{id:(call PaymentId "pay_123") amount:Money{cents ccy:USD} refunded:0 closed?:false}}
+test "partial refund succeeds" {=> (handle Gateway FakeGateway{up?:true} {let r (call refund (call sample 5000) Money{cents:1000 ccy:USD}); assert (. r ok?)})}
+test "cannot refund more than paid" {=> (handle Gateway FakeGateway{up?:true} {assert (== (call refund (call sample 5000) Money{cents:5001 ccy:USD}) (call Err OverLimit))})}
+test "gateway outage is reported, not thrown" {=> (handle Gateway FakeGateway{up?:false} {assert (== (call refund (call sample 5000) Money{cents:10 ccy:USD}) (call Err GatewayDown))})}
+
+=== shapes.plat
+type Shape variants Circle/1 Rect/2
+trait Describe
+    fn describe(self) -> String
+impl Describe[] for Shape
+    fn describe(self) -> String {=> (match self <(Circle r) -> (str "circle r=" r)> <(Rect w h) -> (str "rect " w "x" h)>)}
+fn area(s:Shape) -> Float {=> (match s <(Circle r) -> (* (* 3.14159f r) r)> <(Rect w h) -> (* w h)>)}
+fn main() needs Console {let shapes [(call Circle 1.0f) (call Rect 2.0f 3.0f) (call Circle 0.5f)]; (.each shapes [s]{=> (call puts (str (. s describe) ": area " (. s area)))}); let big (.filter shapes [s]{=> (> (. s area) 1.0f)}); (call puts (str (. big len) " shapes have area > 1")); var total 0.0f; (.each shapes [s]{total Add (. s area)}); => (call puts (str "total area " total))}

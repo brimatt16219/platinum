@@ -173,12 +173,12 @@ fn types() {
             "()",
             "(Int, String,)",
             "{ cents: Int, open?: Bool }",
-            "fn() -> Int",
-            "fn(A, B) -> C needs Net, Clock",
-            "fn(A) -> fn(B) -> C",
+            " fn() -> Int",
+            " fn(A, B) -> C needs Net, Clock",
+            " fn(A) -> fn(B) -> C",
             "block(Int) -> Result[T, E]",
             "List[\n  Int\n]",
-            "fn(Int) -> Int needs Net, b: Int",
+            " fn(Int) -> Int needs Net, b: Int",
         ],
         ty
     ));
@@ -197,8 +197,8 @@ fn type_errors() {
             "{}",
             "{ cents }",
             "{ cents: }",
-            "fn(Int)",
-            "fn(Int) ->",
+            " fn(Int)",
+            " fn(Int) ->",
             "Timeout()",
             "Timeout(after)",
             "A |",
@@ -296,7 +296,7 @@ fn check_deep_nesting() {
     };
     for shown in [
         ty(&nest("List[", "Int", "]", deep)),
-        ty(&nest("fn() -> ", "Int", "", deep)),
+        ty(&format!(" {}", nest("fn() -> ", "Int", "", deep))),
         pat(&nest("Some(", "x", ")", deep)),
         pat(&nest("[", "x", "]", deep)),
     ] {

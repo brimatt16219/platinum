@@ -23,10 +23,6 @@ fn error_pattern(span: Span) -> Option<Pattern> {
     })
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by statements, from step 5")
-)]
 impl Parser<'_> {
     /// `pattern { "|" pattern }`
     pub(super) fn parse_pattern(&mut self) -> PResult<Pattern> {

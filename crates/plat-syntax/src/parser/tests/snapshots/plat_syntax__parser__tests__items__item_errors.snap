@@ -1,0 +1,254 @@
+---
+source: crates/plat-syntax/src/parser/tests/items.rs
+assertion_line: 222
+expression: "cases(&[\"fn\", \"fn F() {}\\nfn ok() {}\", \"fn f {}\\nfn ok() {}\",\n\"fn f(x) {}\\nfn ok() {}\", \"fn f(x Int, y: Int) -> Int { x }\",\n\"fn f() ->\\nfn ok() {}\", \"fn f()\\nfn ok() {}\",\n\"fn f() -> Int x }\\nfn ok() {}\", \"fn f() needs console {}\\nfn ok() {}\",\n\"fn f() {\\n  let x = 1\\nfn ok() {}\", \"fn f[]() {}\", \"type A\\ntype Ok = Int\",\n\"type a = Int\\ntype Ok = Int\", \"type A =\\ntype Ok = Int\",\n\"type A = {}\\ntype Ok = Int\", \"type A = Int | List[T] | () | B\",\n\"type A = B extra\\ntype Ok = Int\", \"type A = { x: Int, y }\\ntype Ok = Int\",\n\"trait T {\\n  fn a(\\n  fn b(self)\\n}\\nfn ok() {}\",\n\"trait T {\\n  x\\n  fn b(self)\\n}\\nfn ok() {}\",\n\"trait T { fn a(self) fn b(self) }\", \"impl (A, B) for T { }\\nfn ok() {}\",\n\"impl T {\\n  fn a(self)\\n  fn b(self) { }\\n}\",\n\"impl T {\\n  fn a() { }\\nfn ok() {}\", \"cap c {}\\nfn ok() {}\",\n\"const fee: Int = 1\\nfn ok() {}\", \"const FEE = 1\\nfn ok() {}\",\n\"test adds {}\\nfn ok() {}\", \"test \\\"#{x}\\\" {}\\nfn ok() {}\", \"pub import a\",\n\"pub test \\\"t\\\" {}\", \"pub\\nfn ok() {}\", \"#[derive]\", \"#[derive(]\\nfn ok() {}\",\n\"#[1]\\nfn ok() {}\", \"let x = 1\\nfn ok() {}\",])"
+---
+fn
+----
+ERROR
+  PT0100 1:3 expected a function name, found end of file
+
+fn F() {}
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:4 expected a function name, found type or constructor name
+
+fn f {}
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:6 expected `(`, found `{`
+
+fn f(x) {}
+fn ok() {}
+----
+fn f() {}
+fn ok() {}
+  PT0100 1:7 expected `:`, found `)`
+
+fn f(x Int, y: Int) -> Int { x }
+----
+fn f(y:Int) -> Int {=> x}
+  PT0100 1:8 expected `:`, found type or constructor name
+
+fn f() ->
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:10 expected a type, found `fn`
+
+fn f()
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:7 expected `{`, found `fn`
+
+fn f() -> Int x }
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:15 expected `{`, found identifier
+
+fn f() needs console {}
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:14 expected a capability, found identifier
+
+fn f() {
+  let x = 1
+fn ok() {}
+----
+fn f() {let x 1}
+fn ok() {}
+  PT0101 1:8 unclosed `{`
+
+fn f[]() {}
+----
+fn f() {}
+  PT0100 1:5 expected a type parameter between `[` and `]`
+
+type A
+type Ok = Int
+----
+ERROR
+type Ok alias Int
+  PT0100 1:7 expected `=`, found `type`
+
+type a = Int
+type Ok = Int
+----
+ERROR
+type Ok alias Int
+  PT0100 1:6 expected a type name, found identifier
+
+type A =
+type Ok = Int
+----
+ERROR
+type Ok alias Int
+  PT0100 1:9 expected a type, found `type`
+
+type A = {}
+type Ok = Int
+----
+type A record {}
+type Ok alias Int
+  PT0100 1:10 expected a field between `{` and `}`
+
+type A = Int | List[T] | () | B
+----
+type A variants Int B
+  PT0100 1:16 expected a variant, found a type
+  PT0100 1:26 expected a variant, found a type
+
+type A = B extra
+type Ok = Int
+----
+ERROR
+type Ok alias Int
+  PT0100 1:12 expected the end of the line, found identifier
+
+type A = { x: Int, y }
+type Ok = Int
+----
+type A record {x:Int}
+type Ok alias Int
+  PT0100 1:22 expected `:`, found `}`
+
+trait T {
+  fn a(
+  fn b(self)
+}
+fn ok() {}
+----
+trait T
+fn ok() {}
+  PT0101 2:7 unclosed `(`
+  PT0100 3:3 expected a parameter name, found `fn`
+
+trait T {
+  x
+  fn b(self)
+}
+fn ok() {}
+----
+trait T
+    fn b(self)
+fn ok() {}
+  PT0100 2:3 expected `fn`, found identifier
+
+trait T { fn a(self) fn b(self) }
+----
+trait T
+    fn a(self)
+    fn b(self)
+  PT0100 1:22 expected a new line, found `fn`
+
+impl (A, B) for T { }
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:6 expected a trait name
+
+impl T {
+  fn a(self)
+  fn b(self) { }
+}
+----
+impl T
+    fn b(self) {}
+  PT0100 3:3 expected `{`, found `fn`
+
+impl T {
+  fn a() { }
+fn ok() {}
+----
+impl T
+    fn a() {}
+fn ok() {}
+  PT0101 1:8 unclosed `{`
+
+cap c {}
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:5 expected a capability name, found identifier
+
+const fee: Int = 1
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:7 expected a constant name, found identifier
+
+const FEE = 1
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:11 expected `:`, found `=`
+
+test adds {}
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:6 expected a test name in quotes, found identifier
+
+test "#{x}" {}
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0106 1:6 interpolation is not allowed here
+
+pub import a
+----
+pub import a
+  PT0100 1:1 `pub` is not allowed on `import`
+
+pub test "t" {}
+----
+pub test "t" {}
+  PT0100 1:1 `pub` is not allowed on `test`
+
+pub
+fn ok() {}
+----
+pub fn ok() {}
+
+#[derive]
+----
+ERROR
+  PT0100 1:10 expected a declaration, found end of file
+
+#[derive(]
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0101 1:9 unclosed `(`
+
+#[1]
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0100 1:3 expected an attribute name, found integer literal
+
+let x = 1
+fn ok() {}
+----
+ERROR
+fn ok() {}
+  PT0104 1:1 expected a declaration, found `let`

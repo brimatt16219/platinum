@@ -171,7 +171,7 @@ impl Parser<'_> {
         }
     }
 
-    fn skip_separators(&mut self) {
+    pub(super) fn skip_separators(&mut self) {
         loop {
             self.skip_newlines();
             if !self.eat(TokenKind::Semicolon) {
@@ -181,11 +181,11 @@ impl Parser<'_> {
     }
 
     /// Has the code around a block ended, although its `}` was not found?
-    fn at_block_end(&self) -> bool {
+    pub(super) fn at_block_end(&self) -> bool {
         self.at(TokenKind::Eof) || self.at_item_in_first_column() || self.at_outer_closer()
     }
 
-    fn at_stmt_end(&self) -> bool {
+    pub(super) fn at_stmt_end(&self) -> bool {
         use TokenKind::*;
         matches!(self.peek_kind(), Newline | Semicolon | RBrace)
             || self.at_block_end()
@@ -194,13 +194,13 @@ impl Parser<'_> {
 
     /// Is the next token on a later line than the previous one? Normally a
     /// `Newline` token says so, but an unclosed `(` hides those.
-    fn on_new_line(&self) -> bool {
+    pub(super) fn on_new_line(&self) -> bool {
         let between = self.prev_end() as usize..self.peek().span.start as usize;
         self.src.get(between).is_some_and(|s| s.contains('\n'))
     }
 
     /// Skips `/// ...` at the end of a line.
-    fn skip_trailing_docs(&mut self) {
+    pub(super) fn skip_trailing_docs(&mut self) {
         while self.at(TokenKind::DocComment) && !self.at_item_in_first_column() {
             self.bump();
         }

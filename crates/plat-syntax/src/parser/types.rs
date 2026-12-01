@@ -24,7 +24,6 @@ fn error_type(span: Span) -> Option<Type> {
     })
 }
 
-#[cfg_attr(not(test), expect(dead_code, reason = "used by items, from step 6"))]
 impl Parser<'_> {
     /// `type = union_type [ "where" expr ]`, or only a base type between bars.
     pub(super) fn parse_type(&mut self) -> PResult<Type> {
@@ -69,7 +68,8 @@ impl Parser<'_> {
             TokenKind::UpperIdent => self.parse_named_type()?,
             TokenKind::LParen => self.parse_paren_type()?,
             TokenKind::LBrace => TypeKind::Record(self.parse_record_body()?),
-            TokenKind::Kw(Keyword::Fn) => {
+            // In the first column it starts the next declaration.
+            TokenKind::Kw(Keyword::Fn) if !self.at_item_in_first_column() => {
                 self.bump();
                 let (params, ret) = self.parse_fn_type_rest()?;
                 let needs = if self.eat_keyword(Keyword::Needs) {

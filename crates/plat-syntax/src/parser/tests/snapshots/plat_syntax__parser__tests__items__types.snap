@@ -1,0 +1,60 @@
+---
+source: crates/plat-syntax/src/parser/tests/items.rs
+expression: "cases(&[\"type Money = { cents: Int where self >= 0, ccy: Currency }\",\n\"type P = {\\n  x: Int,\\n  y: Int\\n}\", \"type Currency = USD | EUR | GBP\",\n\"type Shape =\\n  | Circle(radius: Float)\\n  | Rect(w: Float, h: Float)\",\n\"type Option[T] = Some(T) | None\", \"type Id = Id(Int)\", \"type One = | A\",\n\"type Money = Decimal\", \"type Cents = Int where self >= 0\",\n\"type NonEmpty[T] = List[T] where self.len > 0\", \"opaque type UserId = Int\",\n\"pub opaque type T = { a: Int }\", \"type F = fn(Int) -> Int\",])"
+---
+type Money = { cents: Int where self >= 0, ccy: Currency }
+----
+type Money record {cents:refined ccy:Currency}
+
+type P = {
+  x: Int,
+  y: Int
+}
+----
+type P record {x:Int y:Int}
+
+type Currency = USD | EUR | GBP
+----
+type Currency variants USD EUR GBP
+
+type Shape =
+  | Circle(radius: Float)
+  | Rect(w: Float, h: Float)
+----
+type Shape variants Circle/1 Rect/2
+
+type Option[T] = Some(T) | None
+----
+type Option[T] variants Some/1 None
+
+type Id = Id(Int)
+----
+type Id variants Id/1
+
+type One = | A
+----
+type One variants A
+
+type Money = Decimal
+----
+type Money alias Decimal
+
+type Cents = Int where self >= 0
+----
+type Cents alias refined
+
+type NonEmpty[T] = List[T] where self.len > 0
+----
+type NonEmpty[T] alias refined
+
+opaque type UserId = Int
+----
+opaque type UserId alias Int
+
+pub opaque type T = { a: Int }
+----
+pub opaque type T record {a:Int}
+
+type F = fn(Int) -> Int
+----
+type F alias (fn [Int] Int needs[])

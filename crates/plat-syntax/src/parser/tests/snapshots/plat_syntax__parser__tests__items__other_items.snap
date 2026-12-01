@@ -1,0 +1,57 @@
+---
+source: crates/plat-syntax/src/parser/tests/items.rs
+expression: "cases(&[\"const FEE: Int = 1\", \"const LIMITS: List[Int] = [\\n  1,\\n  2\\n]\",\n\"test \\\"adds\\\" {\\n  assert 1 + 1 == 2\\n}\", \"/// one\\n/// two\\nfn f() {}\",\n\"#[derive(Eq, Show)]\\ntype A = B | C\",\n\"#[derive(Eq)] #[limit(10, \\\"x\\\")] type A = B | C\",\n\"/// doc\\n#[measure]\\n/// more\\npub fn f() {}\", \"import a\\n/// the end\",\n\"fn f() {} fn g() {}\", \"fn f() {}; fn g() {}\",])"
+---
+const FEE: Int = 1
+----
+const FEE:Int 1
+
+const LIMITS: List[Int] = [
+  1,
+  2
+]
+----
+const LIMITS:List[Int] [1 2]
+
+test "adds" {
+  assert 1 + 1 == 2
+}
+----
+test "adds" {assert (== (+ 1 1) 2)}
+
+/// one
+/// two
+fn f() {}
+----
+(2 docs) fn f() {}
+
+#[derive(Eq, Show)]
+type A = B | C
+----
+@derive(Eq Show) type A variants B C
+
+#[derive(Eq)] #[limit(10, "x")] type A = B | C
+----
+@derive(Eq) @limit(10 "x") type A variants B C
+
+/// doc
+#[measure]
+/// more
+pub fn f() {}
+----
+(2 docs) @measure() pub fn f() {}
+
+import a
+/// the end
+----
+import a
+
+fn f() {} fn g() {}
+----
+fn f() {}
+fn g() {}
+
+fn f() {}; fn g() {}
+----
+fn f() {}
+fn g() {}

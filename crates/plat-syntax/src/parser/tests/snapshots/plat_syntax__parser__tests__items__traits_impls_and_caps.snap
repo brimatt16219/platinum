@@ -1,0 +1,78 @@
+---
+source: crates/plat-syntax/src/parser/tests/items.rs
+expression: "cases(&[\"trait Show {\\n  fn show(self) -> String\\n}\",\n\"trait Eq[T] {\\n  fn eq(self, o: T) -> Bool\\n  fn ne(self, o: T) -> Bool { !self.eq(o) }\\n  fn x(self)\\n    -> Int\\n    requires a\\n}\",\n\"impl Show for Money {\\n  fn show(self) -> String { \\\"a\\\" }\\n}\",\n\"impl[T: Show] Show for List[T] { fn show(self) -> String { s } fn b(self) { } }\",\n\"impl Add[Int] for Money { fn add(self, o: Int) -> Money { self } }\",\n\"impl Money {\\n  pub fn zero() -> Money { m }\\n\\n  fn secret(self) { }\\n}\",\n\"cap Gateway {\\n  fn refund(id: Id, amt: Money) -> Result[Refund, Down]\\n  fn status(id: Id) -> Status\\n}\",\n\"cap Db { fn find(id: Int) -> Result[User, NotFound] }\", \"cap Empty {}\",\n\"trait T {\\n  fn a(self) /// note\\n  fn b(self)\\n}\",])"
+---
+trait Show {
+  fn show(self) -> String
+}
+----
+trait Show
+    fn show(self) -> String
+
+trait Eq[T] {
+  fn eq(self, o: T) -> Bool
+  fn ne(self, o: T) -> Bool { !self.eq(o) }
+  fn x(self)
+    -> Int
+    requires a
+}
+----
+trait Eq[T]
+    fn eq(self o:T) -> Bool
+    fn ne(self o:T) -> Bool {=> (! (.eq self o))}
+    fn x(self) -> Int requires a
+
+impl Show for Money {
+  fn show(self) -> String { "a" }
+}
+----
+impl Show[] for Money
+    fn show(self) -> String {=> "a"}
+
+impl[T: Show] Show for List[T] { fn show(self) -> String { s } fn b(self) { } }
+----
+impl[T:Show] Show[] for List[T]
+    fn show(self) -> String {=> s}
+    fn b(self) {}
+
+impl Add[Int] for Money { fn add(self, o: Int) -> Money { self } }
+----
+impl Add[Int] for Money
+    fn add(self o:Int) -> Money {=> self}
+
+impl Money {
+  pub fn zero() -> Money { m }
+
+  fn secret(self) { }
+}
+----
+impl Money
+    pub fn zero() -> Money {=> m}
+    fn secret(self) {}
+
+cap Gateway {
+  fn refund(id: Id, amt: Money) -> Result[Refund, Down]
+  fn status(id: Id) -> Status
+}
+----
+cap Gateway
+    fn refund(id:Id amt:Money) -> Result[Refund Down]
+    fn status(id:Id) -> Status
+
+cap Db { fn find(id: Int) -> Result[User, NotFound] }
+----
+cap Db
+    fn find(id:Int) -> Result[User NotFound]
+
+cap Empty {}
+----
+cap Empty
+
+trait T {
+  fn a(self) /// note
+  fn b(self)
+}
+----
+trait T
+    fn a(self)
+    fn b(self)

@@ -1,7 +1,7 @@
 ---
 source: crates/plat-syntax/src/parser/tests/shapes.rs
-assertion_line: 175
-expression: "table(&[\"int\", \"List[\", \"List[]\", \"List[1, Int]\", \"(Int)\", \"(Int, 1)\", \"{}\",\n\"{ cents }\", \"{ cents: }\", \"fn(Int)\", \"fn(Int) ->\", \"Timeout()\",\n\"Timeout(after)\", \"A |\", \"List[$]\",], ty)"
+assertion_line: 189
+expression: "table(&[\"int\", \"List[\", \"List[]\", \"List[1, Int]\", \"(Int)\", \"(Int, 1)\", \"{}\",\n\"{ cents }\", \"{ cents: }\", \" fn(Int)\", \" fn(Int) ->\", \"Timeout()\",\n\"Timeout(after)\", \"A |\", \"List[$]\",], ty)"
 ---
 int                                      FAILED   rest: "int"
    PT0100 0..3 expected a type, found identifier
@@ -21,10 +21,10 @@ List[1, Int]                             List[ERROR Int]
    PT0100 8..9 expected `:`, found `}`
 { cents: }                               {}
    PT0100 9..10 expected a type, found `}`
-fn(Int)                                  FAILED
-   PT0100 7..7 expected `->`, found end of file
-fn(Int) ->                               FAILED
-   PT0100 10..10 expected a type, found end of file
+ fn(Int)                                 FAILED
+   PT0100 8..8 expected `->`, found end of file
+ fn(Int) ->                              FAILED
+   PT0100 11..11 expected a type, found end of file
 Timeout()                                Timeout()
    PT0100 7..9 expected a field between `(` and `)`
 Timeout(after)                           Timeout(ERROR)

@@ -200,6 +200,12 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Alternatives:** for 1, Rust's rule that `;` discards the value. Rejected because the grammar treats `;` and a newline as the same token, and a tail expression is always followed by a newline in formatted code.
 **Why:** 1 to 5 resolve cases the grammar leaves open or ambiguous. 6 is what makes error recovery reliable, and formatted code is never affected.
 
+## D-33: Doc comments and attributes on methods and operations
+**Status:** proposed (M1 step 6). Not implemented yet.
+**Problem:** the grammar allows attributes and doc comments only on top-level declarations. So a `///` above a method or a capability operation is an ordinary comment (D-32), which `plat doc` could never show, and `#[runtime_check]` (`spec/05-verification.md`, "on a function") cannot be written on a method.
+**Choice:** members of `trait`, `impl`, and `cap` bodies accept doc comments and attributes, like top-level declarations.
+**Alternatives:** keep them top-level only, which is simpler but leaves methods undocumented.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.

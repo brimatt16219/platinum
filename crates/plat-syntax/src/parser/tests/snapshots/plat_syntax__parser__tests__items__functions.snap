@@ -1,0 +1,65 @@
+---
+source: crates/plat-syntax/src/parser/tests/items.rs
+expression: "cases(&[\"fn main() {}\", \"fn main() needs Console, Net {\\n  f()\\n}\",\n\"fn empty?(self) -> Bool { true }\",\n\"fn first[T](xs: List[T]) -> Option[T] { None }\",\n\"fn largest[T: Ord + Show, U](xs: NonEmpty[T],) -> T { xs[0] }\",\n\"pub fn refund(p: Payment, amt: Money) -> Result[Refund, OverLimit | Closed]\\n  needs Gateway\\n  requires amt.ccy == p.amount.ccy\\n  ensures result.ok? => result.unwrap.amount.cents <= p.amount.cents\\n{\\n  Ok(r)\\n}\",\n\"fn f(n: Int where self > 0) -> Int where self > 0 { n }\",\n\"fn t(a: A)\\n  -> R\\n{\\n  a\\n}\",\n\"fn retry[T, E](times: Int, body: block() -> Result[T, E]) -> Result[T, E] { body() }\",\n\"fn g(f: fn(Int) -> Int needs Net, n: Int) { f(n) }\",\n\"fn h() -> fn(Int) -> Int\\n  needs Net\\n{ x }\",\n\"fn r() -> { a: Int } { x }\",])"
+---
+fn main() {}
+----
+fn main() {}
+
+fn main() needs Console, Net {
+  f()
+}
+----
+fn main() needs Console Net {=> (call f)}
+
+fn empty?(self) -> Bool { true }
+----
+fn empty?(self) -> Bool {=> true}
+
+fn first[T](xs: List[T]) -> Option[T] { None }
+----
+fn first[T](xs:List[T]) -> Option[T] {=> None}
+
+fn largest[T: Ord + Show, U](xs: NonEmpty[T],) -> T { xs[0] }
+----
+fn largest[T:Ord+Show U](xs:NonEmpty[T]) -> T {=> (index xs 0)}
+
+pub fn refund(p: Payment, amt: Money) -> Result[Refund, OverLimit | Closed]
+  needs Gateway
+  requires amt.ccy == p.amount.ccy
+  ensures result.ok? => result.unwrap.amount.cents <= p.amount.cents
+{
+  Ok(r)
+}
+----
+pub fn refund(p:Payment amt:Money) -> Result[Refund (or OverLimit Closed)] needs Gateway requires (== (. amt ccy) (. (. p amount) ccy)) ensures (=> (. result ok?) (<= (. (. (. result unwrap) amount) cents) (. (. p amount) cents))) {=> (call Ok r)}
+
+fn f(n: Int where self > 0) -> Int where self > 0 { n }
+----
+fn f(n:refined) -> refined {=> n}
+
+fn t(a: A)
+  -> R
+{
+  a
+}
+----
+fn t(a:A) -> R {=> a}
+
+fn retry[T, E](times: Int, body: block() -> Result[T, E]) -> Result[T, E] { body() }
+----
+fn retry[T E](times:Int body:(block [] Result[T E])) -> Result[T E] {=> (call body)}
+
+fn g(f: fn(Int) -> Int needs Net, n: Int) { f(n) }
+----
+fn g(f:(fn [Int] Int needs[Net]) n:Int) {=> (call f n)}
+
+fn h() -> fn(Int) -> Int
+  needs Net
+{ x }
+----
+fn h() -> (fn [Int] Int needs[]) needs Net {=> x}
+
+fn r() -> { a: Int } { x }
+----
+fn r() -> {a:Int} {=> x}
