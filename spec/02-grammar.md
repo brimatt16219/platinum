@@ -114,7 +114,7 @@ lambda        = "|" [ lparams ] "|" expr               (* first-class closure *)
               | "fn" "(" [ params ] ")" [ "->" type ] block ;
 block_arg     = "{" "|" [ lparams ] "|" { stmt } [ expr ] "}"   (* trailing block (second-class) *)
               | "{" { stmt } [ expr ] "}" ;            (* zero-param trailing block *)
-lparams       = LIDENT [ ":" type ] { "," LIDENT [ ":" type ] } ;
+lparams       = LIDENT [ ":" base_type ] { "," LIDENT [ ":" base_type ] } ;   (* no union or "where": the closing "|" would be ambiguous (D-31) *)
 
 handle_expr   = "handle" UIDENT "with" expr_nb block ;
 scope_expr    = "scope" block ;
@@ -142,6 +142,10 @@ arg           = [ LIDENT ":" ] expr ;                  (* named arguments allowe
 | 10 | postfix: call, `.field`, `.method`, `[i]`, `?` | left |
 
 `=>` as an operator is only legal inside `requires`, `ensures`, `invariant`, `assert`, and `where` predicates (diagnostic `PT0110` elsewhere). In match arms `=>` is punctuation.
+
+Chaining a non-associative operator (`a < b < c`, `1..5..10`) is an error (`PT0107`). A lambda body, and the operand of `return` or `spawn`, extend as far to the right as possible: `|x| x + 1` is a lambda whose body is `x + 1`. `(a,)` is an error, since a tuple has at least two values, and a tuple index is plain digits (DECISIONS D-31).
+
+Limits (`PT0103`, DECISIONS D-31): 128 levels of nesting, and a tree depth of 1000, which bounds chains such as `a + a + ...`.
 
 ## Patterns
 

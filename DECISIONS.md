@@ -179,7 +179,7 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Consequence of 3:** in `(fn() -> A needs Net, Int)`, `Int` is read as a capability, so put a function type with `needs` last.
 
 ## D-31: Expression details
-**Status:** proposed (M1 step 4).
+**Status:** accepted (2026-11-30, proposed in M1 step 4).
 **Choice:**
 1. A type on a bar parameter (`|x: Int| ...`) is a single base type: no union and no `where`. Otherwise the closing `|` would read as a union. Use a named type, or the `fn(x: T) -> U { ... }` form, for anything else.
 2. A lambda body, and the operands of `return` and `spawn`, extend as far to the right as possible: `|x| x + 1` is a lambda whose body is `x + 1`.
