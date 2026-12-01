@@ -148,6 +148,16 @@ pub const UNKNOWN_NUMBER_SUFFIX: Code = Code(6);
 pub const UNTERMINATED_INTERPOLATION: Code = Code(7);
 pub const RESERVED_KEYWORD: Code = Code(8);
 
+// ---------------------------------------------------------------------------
+// Parsing: PT0100-PT0999
+// ---------------------------------------------------------------------------
+
+pub const UNEXPECTED_TOKEN: Code = Code(100);
+pub const UNCLOSED_DELIMITER: Code = Code(101);
+pub const UNMATCHED_DELIMITER: Code = Code(102);
+pub const NESTING_TOO_DEEP: Code = Code(103);
+pub const EXPECTED_ITEM: Code = Code(104);
+
 /// All known codes, in ascending order.
 pub static REGISTRY: &[CodeInfo] = &[
     CodeInfo {
@@ -314,6 +324,98 @@ Example:
 Fix, choose another name:
 
     let output = 3"#,
+    },
+    CodeInfo {
+        code: UNEXPECTED_TOKEN,
+        title: "unexpected token",
+        explanation: r#"The parser needed one kind of token and found another.
+
+The message says what was expected and what was found. When something is
+missing at the end of a line, the location is just after the last token, which
+is where the missing piece belongs.
+
+Example:
+
+    import std.list map
+
+This reports "expected the end of the line, found identifier".
+
+Fix, put imported names in braces:
+
+    import std.list { map }
+
+The parser skips to a safe point and continues, so later mistakes in the same
+file are reported too."#,
+    },
+    CodeInfo {
+        code: UNCLOSED_DELIMITER,
+        title: "unclosed delimiter",
+        explanation: r#"A `(`, `[`, or `{` was opened and never closed.
+
+The main location is the opening delimiter. A second label shows where the
+parser gave up looking, which is usually the start of the next declaration.
+
+Example:
+
+    import std.list { map, filter
+    import std.string     // the `{` above is still open here: error
+
+Fix:
+
+    import std.list { map, filter }
+    import std.string"#,
+    },
+    CodeInfo {
+        code: UNMATCHED_DELIMITER,
+        title: "unmatched closing delimiter",
+        explanation: r#"A `)`, `]`, or `}` appears with nothing open for it to close.
+
+Usually this is one closing delimiter too many, or an opening one that was
+deleted by accident.
+
+Example:
+
+    import std.list
+    }                     // error: nothing is open here
+
+Fix, remove it:
+
+    import std.list"#,
+    },
+    CodeInfo {
+        code: NESTING_TOO_DEEP,
+        title: "nesting too deep",
+        explanation: r#"Code is nested more deeply than the compiler allows.
+
+The parser, and every phase after it, uses a little of the call stack for each
+level of nesting. Without a limit, a very deeply nested file would exhaust the
+stack and crash the compiler instead of producing a diagnostic.
+
+People almost never reach the limit by hand. It is usually generated code.
+
+Example:
+
+    ((((((((((((((((((((  ...hundreds of levels...
+
+Fix, move the inner part into a function or a `let` binding."#,
+    },
+    CodeInfo {
+        code: EXPECTED_ITEM,
+        title: "expected a declaration",
+        explanation: r#"Only declarations may appear at the top level of a file.
+
+A declaration starts with one of: import, pub, fn, type, opaque, trait, impl,
+cap, const, or test. Statements and expressions belong inside a function.
+
+Example:
+
+    puts("hello")         // error: an expression at the top level
+
+Fix:
+
+    fn main() needs Console {
+      puts("hello")
+    }"#,
     },
 ];
 

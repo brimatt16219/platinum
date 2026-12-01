@@ -1,0 +1,14 @@
+---
+source: crates/plat-syntax/src/parser/tests.rs
+assertion_line: 86
+expression: "show(\"puts(1)\\nimport a\\n}\\nimport b\\n) ] }\\nlet x = 1\\nimport c\")"
+---
+error "puts(1)"
+import a {}
+error "}"
+import b {}
+error ") ] }\nlet x = 1"
+import c {}
+PT0104 1:1 expected a declaration, found identifier
+PT0102 3:1 unmatched `}`
+PT0102 5:1 unmatched `)`

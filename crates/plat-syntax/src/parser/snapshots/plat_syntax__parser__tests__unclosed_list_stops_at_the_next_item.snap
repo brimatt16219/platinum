@@ -1,0 +1,12 @@
+---
+source: crates/plat-syntax/src/parser/tests.rs
+assertion_line: 73
+expression: "show(\"import a { b, c\\nimport d\\nimport e { f,\\n\\nimport g {\")"
+---
+error "import a { b, c"
+import d {}
+error "import e { f,"
+error "import g {"
+PT0101 1:10 unclosed `{`
+PT0101 3:10 unclosed `{`
+PT0101 5:10 unclosed `{`

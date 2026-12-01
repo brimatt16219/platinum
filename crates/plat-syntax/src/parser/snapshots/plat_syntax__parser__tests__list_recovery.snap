@@ -1,0 +1,10 @@
+---
+source: crates/plat-syntax/src/parser/tests.rs
+expression: "show(\"import a { b, 1, c, 2 d, e f, (x, y), g }\\nimport ok\")"
+---
+import a {b, c, e, g}
+import ok {}
+PT0100 1:15 expected a name to import, found integer literal
+PT0100 1:21 expected a name to import, found integer literal
+PT0100 1:28 expected `,` or `}`, found identifier
+PT0100 1:31 expected a name to import, found `(`

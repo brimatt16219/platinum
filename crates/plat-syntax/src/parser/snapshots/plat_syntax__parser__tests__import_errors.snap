@@ -1,0 +1,18 @@
+---
+source: crates/plat-syntax/src/parser/tests.rs
+assertion_line: 59
+expression: "show(\"import\\nimport std.\\nimport Std\\nimport a as\\nimport a as B\\nimport a b\\nimport ok\")"
+---
+error "import"
+error "import std."
+error "import Std"
+error "import a as"
+error "import a as B"
+error "import a b"
+import ok {}
+PT0100 1:7 expected a module name, found `import`
+PT0100 2:12 expected a module name, found `import`
+PT0100 3:8 expected a module name, found type or constructor name
+PT0100 4:12 expected a name for the module, found `import`
+PT0100 5:13 expected a name for the module, found type or constructor name
+PT0100 6:10 expected the end of the line, found identifier

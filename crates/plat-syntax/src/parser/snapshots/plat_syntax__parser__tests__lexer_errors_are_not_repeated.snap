@@ -1,0 +1,12 @@
+---
+source: crates/plat-syntax/src/parser/tests.rs
+assertion_line: 94
+expression: "show(\"$\\nimport $\\nimport a { b, $, c }\\nimport ok\")"
+---
+error "$"
+error "import $"
+import a {b, c}
+import ok {}
+PT0001 1:1 unexpected character `$`
+PT0001 2:8 unexpected character `$`
+PT0001 3:15 unexpected character `$`

@@ -22,7 +22,9 @@
 
 pub mod ast;
 pub mod lexer;
+pub mod parser;
 pub mod token;
 
 pub use lexer::{Lexed, lex};
+pub use parser::{Parsed, parse};
 pub use token::{IntSuffix, Keyword, Quote, Token, TokenKind};

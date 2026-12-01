@@ -1,0 +1,11 @@
+---
+source: crates/plat-syntax/src/parser/tests.rs
+expression: "show(\"import std\\nimport std.list as l { map, filter, Set }\\nimport std.test; import std.result\\nimport a {\\n  b,\\n  c,\\n}\\nimport d {\\n  e\\n}\\nimport f {}\")"
+---
+import std {}
+import std.list as l {map, filter, Set}
+import std.test {}
+import std.result {}
+import a {b, c}
+import d {e}
+import f {}

@@ -1,0 +1,12 @@
+---
+source: crates/plat-syntax/src/parser/tests.rs
+assertion_line: 100
+expression: "show(\"import std.\\nimport a { 1 }\\nimport \\\"oops\\nx\\nimport fine\")"
+---
+error "import std."
+import a {}
+error "import \"oops\nx"
+import fine {}
+PT0100 1:12 expected a module name, found `import`
+PT0100 2:12 expected a name to import, found integer literal
+PT0002 3:8 unterminated string literal
