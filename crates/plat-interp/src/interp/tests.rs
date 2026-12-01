@@ -2,6 +2,8 @@
 
 use plat_diag::{FileId, SourceFile, Span};
 
+mod features;
+
 use super::{Interp, Panic, STACK_SIZE};
 use crate::value::debug;
 
@@ -284,7 +286,8 @@ fn functions() {
         ("add(1, c: 2)", "PT1002 `add` has no parameter `c`"),
         ("add(1, a: 2)", "PT1002 parameter `a` is given twice"),
         ("nope()", "PT1001 unknown name `nope`"),
-        ("Nope", "PT1001 unknown name `Nope`"),
+        // A tag, which needs no declaration.
+        ("Nope", "Nope"),
         ("let x = 5\nx()", "PT1003 expected a function, found Int"),
         ("let a = 1\na |> 5", "PT1003 expected a function, found Int"),
         // Parameters are not variables.
@@ -501,6 +504,26 @@ fn explained_examples_are_accurate() {
             "const A: Int = B + 1\nconst B: Int = A + 1\nfn main() { A }",
         ),
         ("PT1005", "fn main() { break }"),
+        (
+            "PT1006",
+            "type Point = { x: Int, y: Int }\nfn main() { Point { x: 1 } }",
+        ),
+        (
+            "PT1007",
+            "type Point = { x: Int, y: Int }\nfn main() {\n  let p = Point { x: 1, y: 2 }\n  p.z\n}",
+        ),
+        (
+            "PT1101",
+            "type Color = Red | Green\nfn main() {\n  match Green { Red => 1 }\n}",
+        ),
+        (
+            "PT1502",
+            "fn twice(n: Int) -> Int { n * 2 }\nfn main() {\n  let n = 1\n  n.twice!\n}",
+        ),
+        (
+            "PT2011",
+            "fn keep(f: block() -> Int) {\n  let stored = f\n}\nfn main() { keep { 1 } }",
+        ),
         ("PT1210", "fn main() { let share = 10.00 / 3.00 }"),
         ("PT1503", "fn main() {\n  let n = 1\n  n = 2\n}"),
         ("PT4000", "fn f() { }\nfn main() { scope { spawn f() } }"),

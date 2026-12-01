@@ -16,7 +16,7 @@
 //!
 //! ```text
 //! Flow::Break, Flow::Continue     the innermost loop
-//! Flow::Return                    the call
+//! Flow::Return                    the call that it names (see `calls`)
 //! Flow::Panic                     nobody: the program ends
 //! ```
 //!
@@ -36,18 +36,19 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use plat_diag::{Code, Diagnostic, Span, codes};
-use plat_syntax::ast::{ConstDecl, FnDecl, ItemKind, Name, Param, Program};
+use plat_syntax::ast::{ConstDecl, ItemKind, Lambda, Name, Program};
 
+use crate::decls::Decls;
 use crate::env::{Env, Scope};
 use crate::ops::Fault;
-use crate::value::Value;
+use crate::value::{BlockValue, Value};
 
 /// How many evaluations may be nested (`PT4006`).
 pub(crate) const MAX_DEPTH: u32 = 40_000;
 
-/// The stack that the interpreter needs. One nested evaluation takes up to 11 KB
-/// in a debug build and 2.4 KB in a release build (measured in M1 step 10), so
-/// `MAX_DEPTH` of them take up to 440 MB. This only reserves addresses: the
+/// The stack that the interpreter needs. One nested evaluation takes up to 9.6 KB
+/// in a debug build and 2.5 KB in a release build (measured in M1 step 11), so
+/// `MAX_DEPTH` of them take up to 390 MB. This only reserves addresses: the
 /// operating system provides memory as the stack grows.
 pub const STACK_SIZE: usize = 1024 * 1024 * 1024;
 
@@ -57,7 +58,11 @@ const MAX_TRACE: usize = 8;
 /// Why evaluation left the normal order.
 #[derive(Debug)]
 pub(crate) enum Flow {
-    Return(Value),
+    /// `frame` is the position of the frame of the call that ends.
+    Return {
+        frame: usize,
+        value: Value,
+    },
     Break(Span),
     Continue(Span),
     Panic(Box<Panic>),
@@ -109,13 +114,21 @@ enum Constant {
     Done(Value),
 }
 
-#[derive(Default)]
 pub struct Interp {
-    functions: HashMap<Name, Rc<FnDecl>>,
+    pub(crate) decls: Decls,
     constants: HashMap<Name, Constant>,
     frames: Vec<Frame>,
+    /// The frame whose variables the running code sees. Usually the last one,
+    /// but see `calls`.
+    pub(crate) current: usize,
     depth: u32,
+    /// The names in the lambdas that have been evaluated so far.
+    pub(crate) names: HashMap<*const Lambda, LambdaNames>,
 }
+
+type LambdaNames = (Rc<Lambda>, Rc<[Name]>);
+
+pub(crate) type BlockRef = Rc<BlockValue>;
 
 /// A call argument that has been evaluated.
 pub(crate) struct Argument {
@@ -124,29 +137,36 @@ pub(crate) struct Argument {
     pub span: Span,
 }
 
+impl Default for Interp {
+    fn default() -> Interp {
+        Interp::new()
+    }
+}
+
 impl Interp {
     pub fn new() -> Interp {
-        let mut interp = Interp::default();
-        interp.frames.push(Frame {
+        let outermost = Frame {
             env: Env::new(),
             call: None,
-        });
-        interp
+        };
+        Interp {
+            decls: Decls::new(),
+            constants: HashMap::new(),
+            frames: vec![outermost],
+            current: 0,
+            depth: 0,
+            names: HashMap::new(),
+        }
     }
 
     /// Makes a program's declarations available. A later declaration replaces
     /// an earlier one with the same name, which the REPL relies on.
     pub fn load(&mut self, program: &Program) {
+        self.decls.load(program);
         for item in &program.items {
-            match &item.kind {
-                ItemKind::Fn(decl) => {
-                    self.functions.insert(decl.name.name.clone(), decl.clone());
-                }
-                ItemKind::Const(decl) => {
-                    let constant = Constant::Pending(Rc::new(decl.clone()));
-                    self.constants.insert(decl.name.name.clone(), constant);
-                }
-                _ => {}
+            if let ItemKind::Const(decl) = &item.kind {
+                let constant = Constant::Pending(Rc::new(decl.clone()));
+                self.constants.insert(decl.name.name.clone(), constant);
             }
         }
     }
@@ -154,7 +174,7 @@ impl Interp {
     /// Calls a function from outside, such as `main`. `span` is what a panic
     /// points to if there is no such function.
     pub fn call(&mut self, name: &str, args: Vec<Value>, span: Span) -> Result<Value, Box<Panic>> {
-        let result = match self.functions.get(name).cloned() {
+        let result = match self.decls.functions.get(name).cloned() {
             Some(decl) => {
                 let args = args.into_iter().map(|value| Argument {
                     name: None,
@@ -162,7 +182,7 @@ impl Interp {
                     span,
                 });
                 let args = args.collect();
-                self.call_function(&decl, args, span)
+                self.call_function(&decl, args, None, span)
             }
             None => self.fail(
                 codes::UNKNOWN_NAME,
@@ -174,7 +194,7 @@ impl Interp {
             Ok(value) => Ok(value),
             Err(Flow::Panic(panic)) => Err(panic),
             // Handled by every call.
-            Err(Flow::Return(value)) => Ok(value),
+            Err(Flow::Return { value, .. }) => Ok(value),
             Err(Flow::Break(span) | Flow::Continue(span)) => Err(self.panic(
                 codes::JUMP_OUTSIDE_LOOP,
                 "there is no loop here".into(),
@@ -242,9 +262,25 @@ impl Interp {
 
     /// The environment of the call in progress.
     pub(crate) fn env(&mut self) -> &mut Env {
-        // `new` pushes the first frame, and `call_function` pops only the one
-        // it pushed, so there is always one.
-        &mut self.frames.last_mut().expect("a frame").env
+        // `current` is the frame of a call that has not ended, so it exists.
+        &mut self.frames[self.current].env
+    }
+
+    pub(crate) fn env_ref(&self) -> &Env {
+        &self.frames[self.current].env
+    }
+
+    /// Begins a call, and returns the frame that was current before.
+    pub(crate) fn enter_frame(&mut self, env: Env, name: Name, span: Span) -> usize {
+        let call = Some((name, span));
+        self.frames.push(Frame { env, call });
+        std::mem::replace(&mut self.current, self.frames.len() - 1)
+    }
+
+    /// Ends the last call.
+    pub(crate) fn leave_frame(&mut self, caller: usize) {
+        self.frames.pop();
+        self.current = caller;
     }
 
     /// Runs `f` in a new scope, and leaves the scope however `f` ends.
@@ -255,16 +291,33 @@ impl Interp {
         result
     }
 
-    // --- Names and calls ---------------------------------------------------
+    // --- Names -------------------------------------------------------------
 
     pub(crate) fn lookup(&mut self, name: &Name, span: Span) -> Eval {
-        if let Some(value) = self.env().get(name) {
-            return Ok(value.clone());
+        if let Some(value) = self.find(name, span)? {
+            return Ok(value);
         }
-        if let Some(decl) = self.functions.get(name) {
-            return Ok(Value::Function(decl.clone()));
+        // `x?` as `(x)?` (DECISIONS D-16).
+        if let Some(plain) = name.strip_suffix('?')
+            && let Some(value) = self.find(&plain.into(), span)?
+        {
+            return self.propagate(value, span);
         }
         self.fail(codes::UNKNOWN_NAME, format!("unknown name `{name}`"), span)
+    }
+
+    fn find(&self, name: &Name, span: Span) -> Eval<Option<Value>> {
+        match self.env_ref().get(name) {
+            Some(Value::Block(_)) => return self.block_escapes(span),
+            Some(value) => return Ok(Some(value.clone())),
+            None => {}
+        }
+        let function = self.decls.functions.get(name);
+        Ok(function.map(|decl| Value::Function(decl.clone())))
+    }
+
+    pub(crate) fn has_constant(&self, name: &Name) -> bool {
+        self.constants.contains_key(name)
     }
 
     /// The value of a constant, or `None` if there is no such constant. It is
@@ -285,12 +338,18 @@ impl Interp {
         };
         self.constants.insert(name.clone(), Constant::Computing);
         // A constant sees no local variables.
-        self.frames.push(Frame {
-            env: Env::new(),
-            call: Some((name.clone(), span)),
-        });
-        let result = self.eval(&decl.value);
-        self.frames.pop();
+        let caller = self.enter_frame(Env::new(), name.clone(), span);
+        let result = match self.eval(&decl.value) {
+            Err(Flow::Return { .. }) => {
+                let message = "a constant has nothing to return from";
+                self.fail(codes::JUMP_OUTSIDE_LOOP, message, decl.value.span)
+            }
+            Err(Flow::Break(at) | Flow::Continue(at)) => {
+                self.fail(codes::JUMP_OUTSIDE_LOOP, "there is no loop here", at)
+            }
+            other => other,
+        };
+        self.leave_frame(caller);
         match result {
             Ok(value) => {
                 let done = Constant::Done(value.clone());
@@ -303,84 +362,6 @@ impl Interp {
                 Err(flow)
             }
         }
-    }
-
-    pub(crate) fn call_function(
-        &mut self,
-        decl: &Rc<FnDecl>,
-        args: Vec<Argument>,
-        span: Span,
-    ) -> Eval {
-        let Some(body) = &decl.body else {
-            let message = format!("`{}` has no body", decl.name.name);
-            return self.fail(codes::UNKNOWN_NAME, message, span);
-        };
-        let values = self.match_arguments(decl, args, span)?;
-
-        let mut env = Env::new();
-        for (name, value) in values {
-            env.declare(name, value, false);
-        }
-        self.frames.push(Frame {
-            env,
-            call: Some((decl.name.name.clone(), span)),
-        });
-        let result = match self.eval_block(body) {
-            Err(Flow::Return(value)) => Ok(value),
-            Err(Flow::Break(at) | Flow::Continue(at)) => {
-                self.fail(codes::JUMP_OUTSIDE_LOOP, "there is no loop here", at)
-            }
-            other => other,
-        };
-        self.frames.pop();
-        result
-    }
-
-    /// Pairs arguments with parameters: first by position, then by name.
-    fn match_arguments(
-        &self,
-        decl: &FnDecl,
-        args: Vec<Argument>,
-        span: Span,
-    ) -> Eval<Vec<(Name, Value)>> {
-        let function = &decl.name.name;
-        let params: Vec<Name> = decl
-            .params
-            .iter()
-            .map(|p| match p {
-                Param::SelfParam(_) => "self".into(),
-                Param::Named { name, .. } => name.name.clone(),
-            })
-            .collect();
-        let mut values: Vec<Option<Value>> = vec![None; params.len()];
-        for (position, arg) in args.into_iter().enumerate() {
-            let index = match &arg.name {
-                None => Some(position).filter(|p| *p < params.len()),
-                Some(name) => params.iter().position(|p| p == name),
-            };
-            let Some(index) = index else {
-                let message = match &arg.name {
-                    Some(name) => format!("`{function}` has no parameter `{name}`"),
-                    None => format!("too many arguments for `{function}`"),
-                };
-                return self.fail(codes::WRONG_ARGUMENTS, message, arg.span);
-            };
-            if values[index].replace(arg.value).is_some() {
-                let message = format!("parameter `{}` is given twice", params[index]);
-                return self.fail(codes::WRONG_ARGUMENTS, message, arg.span);
-            }
-        }
-        let mut bound = Vec::new();
-        for (name, value) in params.into_iter().zip(values) {
-            match value {
-                Some(value) => bound.push((name, value)),
-                None => {
-                    let message = format!("`{function}` needs an argument for `{name}`");
-                    return self.fail(codes::WRONG_ARGUMENTS, message, span);
-                }
-            }
-        }
-        Ok(bound)
     }
 }
 

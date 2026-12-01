@@ -256,6 +256,22 @@ It happened in this project's own tests.
 **Alternatives:** keep D-17, which is simpler but surprising here. Swift uses spacing in the same way, for all operators.
 **Consequence:** code that continues a line with `-x` would change meaning silently. The formatter never writes that.
 
+## D-38: Closures, blocks, and methods at run time
+**Status:** proposed (M1 step 11).
+**Choice:**
+1. `return` and `?` inside a trailing block leave the function that the block is written in, and with it the function that calls the block. Inside a closure they leave the closure.
+2. `break` and `continue` inside a trailing block need a loop in the same block (`PT1005`).
+3. A trailing block goes to the first `block(...)` parameter that has no argument (`PT1002` if there is none). A closure or a function may be given as an ordinary argument instead. A block gets exactly as many arguments as it has parameters.
+4. A block parameter can only be called (`PT2011`). Not stored, returned, passed on, or used in a closure. To pass it on, wrap it: `other { f() }`.
+5. An uppercase name that nothing declares is a tag, with any payload. So a misspelled constructor is not found until M2.
+6. Constructors are functions: `xs.map(Some)`. Their fields can be given by name.
+7. `x |> y.f(a)` means `y.f(x, a)`, like `x |> f(a)`.
+8. `place.f!` has the value `()`. Its indexes are evaluated once, and the variable is read after the arguments, as in D-36. Without a block, the method is the only owner of the old value, so it can change it in place. The price: if such a method panics, the place holds `()` afterwards, which only the REPL can show.
+9. A value that fits no arm of a `match`, or not the pattern of a `let`, is `PT1101`, the code that M2 reports before running. Wrong fields in a record literal are `PT1006`, and an unknown field or method is `PT1007`.
+10. Operators (`Add`, `Sub`, `Mul`, `Div`, `Neg`, `Index`) and interpolation (`Show`) use a program's own `impl` for records and variants. `==` compares by structure, and a tag is never equal to a variant of a declared type. User-defined `Eq` and `Ord` wait for M2, and capabilities for M3.
+
+**Alternatives:** for 1, `return` could leave only the block, as in Rust closures, but then a block would not be the plain piece of its function that `total += x` suggests. Ruby blocks and Kotlin's inline lambdas choose as here. For 2, `break` could end the call that the block was passed to, as in Ruby. It can be added later. For 4, passing a block on directly is also safe, and can be added later too. For 8, keeping a copy would make every in-place change a copy.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.

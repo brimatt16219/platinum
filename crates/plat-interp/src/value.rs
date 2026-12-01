@@ -39,8 +39,10 @@ use std::rc::Rc;
 
 use num_bigint::BigInt;
 use plat_syntax::IntSuffix;
-use plat_syntax::ast::{FnDecl, Lambda, Name};
+use plat_syntax::ast::{BlockArg, FnDecl, Lambda, Name};
 use rust_decimal::Decimal;
+
+use crate::env::Scope;
 
 #[derive(Debug, Clone)]
 pub enum Value {
@@ -60,6 +62,10 @@ pub enum Value {
     Range(Rc<RangeValue>),
     Function(Rc<FnDecl>),
     Closure(Rc<Closure>),
+    /// A variant with fields that it does not have yet, such as `Some`.
+    Constructor(Rc<Constructor>),
+    /// A trailing block. Not a value of the language: it can only be called.
+    Block(Rc<BlockValue>),
 }
 
 /// A record such as `Money { cents: 1250, ccy: USD }`.
@@ -106,6 +112,25 @@ pub struct Closure {
     pub names: Vec<Name>,
     /// One for each name.
     pub captured: Items,
+}
+
+/// Makes variants. It can be called like a function.
+#[derive(Debug, Clone)]
+pub struct Constructor {
+    /// `None` for a tag.
+    pub type_name: Option<Name>,
+    pub name: Name,
+    pub fields: Vec<Option<Name>>,
+}
+
+/// A trailing block, as the function it is passed to sees it.
+#[derive(Debug, Clone)]
+pub struct BlockValue {
+    pub arg: Rc<BlockArg>,
+    /// The call it was written in (the position of its frame), and which of
+    /// that call's variables it can see. `None` once a closure has captured it,
+    /// because the closure may outlive the call.
+    pub home: Option<(usize, Scope)>,
 }
 
 impl Value {
@@ -165,7 +190,22 @@ impl Value {
             Value::Record(r) => &r.type_name,
             Value::Variant(v) => v.type_name.as_ref().unwrap_or(&v.name),
             Value::Range(_) => "range",
-            Value::Function(_) | Value::Closure(_) => "function",
+            Value::Function(_) | Value::Closure(_) | Value::Constructor(_) => "function",
+            Value::Block(_) => "block",
+        }
+    }
+
+    /// The type that `impl` would name, if it has a name.
+    pub fn declared_type(&self) -> Option<&str> {
+        match self {
+            Value::Variant(v) => v.type_name.as_ref().map(Name::as_str),
+            Value::Tuple(_)
+            | Value::Range(_)
+            | Value::Function(_)
+            | Value::Closure(_)
+            | Value::Constructor(_)
+            | Value::Block(_) => None,
+            _ => Some(self.type_name()),
         }
     }
 }
@@ -264,6 +304,12 @@ pub fn equal(a: &Value, b: &Value) -> Result<bool, Incomparable> {
             (Value::Variant(x), Value::Variant(y)) if x.type_name == y.type_name => {
                 work.extend(x.fields.iter().zip(y.fields.iter()).rev());
                 x.name == y.name && x.fields.len() == y.fields.len()
+            }
+            // A union can contain tags and one declared type.
+            (Value::Variant(x), Value::Variant(y))
+                if x.type_name.is_none() || y.type_name.is_none() =>
+            {
+                false
             }
             (Value::Range(x), Value::Range(y)) => {
                 (&x.low, &x.high, x.inclusive) == (&y.low, &y.high, y.inclusive)
@@ -418,6 +464,8 @@ pub fn debug(value: &Value) -> String {
             }
             Value::Function(f) => out.push_str(&format!("<fn {}>", f.name.name)),
             Value::Closure(_) => out.push_str("<fn>"),
+            Value::Constructor(c) => out.push_str(&format!("<fn {}>", c.name)),
+            Value::Block(_) => out.push_str("<block>"),
         }
     }
     out

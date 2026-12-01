@@ -11,16 +11,26 @@
 //! - `ops`: what operators do.
 //! - `interp`: the state of a running program, calls, and panics.
 //! - `eval`: expressions and statements.
+//! - `calls`: functions, closures, constructors, and trailing blocks.
+//! - `captures`: which variables a closure keeps.
+//! - `decls`: types, traits, and methods.
+//! - `members`: records, fields, and methods.
+//! - `patterns`: `match`.
 //!
 //! M1 runs programs without checking types first, so mistakes that M2 will
 //! reject are found while running.
 
+mod calls;
+mod captures;
+mod decls;
 pub mod env;
 mod eval;
 pub mod interp;
+mod members;
 pub mod ops;
+mod patterns;
 pub mod value;
 
 pub use env::{AssignError, Env};
 pub use interp::{Interp, Panic, STACK_SIZE};
-pub use value::{Closure, Incomparable, Items, Record, Value, Variant};
+pub use value::{BlockValue, Closure, Constructor, Incomparable, Items, Record, Value, Variant};

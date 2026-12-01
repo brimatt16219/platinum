@@ -174,8 +174,18 @@ pub const WRONG_ARGUMENTS: Code = Code(1002);
 pub const TYPE_MISMATCH: Code = Code(1003);
 pub const CYCLIC_CONSTANT: Code = Code(1004);
 pub const JUMP_OUTSIDE_LOOP: Code = Code(1005);
+pub const WRONG_FIELDS: Code = Code(1006);
+pub const UNKNOWN_MEMBER: Code = Code(1007);
+pub const NOT_EXHAUSTIVE: Code = Code(1101);
 pub const INEXACT_DIVISION: Code = Code(1210);
+pub const BANG_NEEDS_VAR: Code = Code(1502);
 pub const ASSIGN_TO_LET: Code = Code(1503);
+
+// ---------------------------------------------------------------------------
+// Effects, capabilities, concurrency: PT2000-PT2999
+// ---------------------------------------------------------------------------
+
+pub const BLOCK_ESCAPES: Code = Code(2011);
 
 // ---------------------------------------------------------------------------
 // Runtime: PT4000-PT4999
@@ -615,6 +625,55 @@ Fix, use `return` to leave a function:
     fn f() { return }"#,
     },
     CodeInfo {
+        code: WRONG_FIELDS,
+        title: "wrong fields",
+        explanation: r#"A record literal must give every field of its type exactly once, and no others.
+With `..other`, the fields that are not given come from another record.
+
+Example:
+
+    type Point = { x: Int, y: Int }
+    fn main() { Point { x: 1 } }            // error: `y` is missing
+
+Fix:
+
+    fn main() { Point { x: 1, y: 0 } }"#,
+    },
+    CodeInfo {
+        code: UNKNOWN_MEMBER,
+        title: "unknown field or method",
+        explanation: r#"`x.name` is a field of `x`, a method of its type, or a function that takes `x` as
+its first argument, in that order. Nothing of this name was found.
+
+Example:
+
+    type Point = { x: Int, y: Int }
+    fn main() {
+      let p = Point { x: 1, y: 2 }
+      p.z                    // error: Point has no field or method `z`
+    }"#,
+    },
+    CodeInfo {
+        code: NOT_EXHAUSTIVE,
+        title: "missing match arm",
+        explanation: r#"A `match` must have an arm for every possible value, and the pattern of a `let`
+must match every possible value.
+
+Example:
+
+    type Color = Red | Green
+    fn main() {
+      match Green { Red => 1 }      // error: no arm for Green
+    }
+
+Fix:
+
+    match Green {
+      Red => 1,
+      Green => 2,
+    }"#,
+    },
+    CodeInfo {
         code: INEXACT_DIVISION,
         title: "inexact Decimal division",
         explanation: r#"The result of a `Decimal` division has no exact decimal form. Rounding it
@@ -627,6 +686,27 @@ Example:
 Fix, say how to round:
 
     let share = 10.00.div(3.00, scale: 2, round: HalfEven)"#,
+    },
+    CodeInfo {
+        code: BANG_NEEDS_VAR,
+        title: "`!` method without a variable",
+        explanation: r#"`x.name!` means `x = x.name`, so `x` must be a `var`, or a field or an element of
+one.
+
+Example:
+
+    fn twice(n: Int) -> Int { n * 2 }
+    fn main() {
+      let n = 1
+      n.twice!               // error: `n` was declared with `let`
+    }
+
+Fix, declare it with `var`:
+
+    fn main() {
+      var n = 1
+      n.twice!
+    }"#,
     },
     CodeInfo {
         code: ASSIGN_TO_LET,
@@ -647,6 +727,29 @@ Fix, declare it with `var`:
       var n = 1
       n = 2
     }"#,
+    },
+    CodeInfo {
+        code: BLOCK_ESCAPES,
+        title: "a block is not a value",
+        explanation: r#"A trailing block can use the variables and the capabilities of the function it is
+written in. That is safe only while that function runs, so a block can be called,
+but not stored, returned, passed on, or used inside a closure.
+
+Example:
+
+    fn keep(f: block() -> Int) {
+      let stored = f         // error: a block can only be called
+    }
+    fn main() { keep { 1 } }
+
+Fix, take a closure, which keeps copies of the variables it uses:
+
+    fn keep(f: fn() -> Int) {
+      let stored = f
+    }
+    fn main() { keep(|| 1) }
+
+To pass a block on, wrap it in another block: `other { f() }`."#,
     },
     CodeInfo {
         code: NOT_SUPPORTED_YET,
