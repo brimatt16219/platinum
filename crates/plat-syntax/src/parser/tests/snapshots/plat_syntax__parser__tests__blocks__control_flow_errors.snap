@@ -1,0 +1,79 @@
+---
+source: crates/plat-syntax/src/parser/tests/blocks.rs
+expression: "cases(&[\"if { a }\", \"if a b\", \"if a { b } else c\", \"if x = 1 { a }\",\n\"match x\", \"match { }\", \"match x { A 1, B => 2 }\",\n\"match x { A => , B => 2 }\", \"match x { A => 1 B => 2 }\",\n\"match x { 1 + => 2, B => 3 }\", \"match x { A => 1, ), B => 2 }\",\n\"match x { A if => 1, B => 2 }\", \"match x { A => 1,\",\n\"handle gateway with g { a }\", \"handle G g { a }\", \" fn(x) { x }\",\n\" fn(x: Int) x\", \"f { |x y| a }; b\", \"scope a\",], expr)"
+---
+if { a }
+  --> FAILED   rest: "{ a }"
+    PT0100 3..4 expected an expression, found `{`
+
+if a b
+  --> FAILED   rest: "b"
+    PT0100 5..6 expected `{`, found identifier
+
+if a { b } else c
+  --> FAILED   rest: "c"
+    PT0100 16..17 expected `{`, found identifier
+
+if x = 1 { a }
+  --> FAILED   rest: "= 1 { a }"
+    PT0100 5..6 expected `{`, found `=`
+
+match x
+  --> FAILED
+    PT0100 7..7 expected `{`, found end of file
+
+match { }
+  --> FAILED   rest: "{ }"
+    PT0100 6..7 expected an expression, found `{`
+
+match x { A 1, B => 2 }
+  --> (match x <ERROR -> ERROR> <B -> 2>)
+    PT0100 12..13 expected `=>`, found integer literal
+
+match x { A => , B => 2 }
+  --> (match x <ERROR -> ERROR> <B -> 2>)
+    PT0100 15..16 expected an expression, found `,`
+
+match x { A => 1 B => 2 }
+  --> (match x <A -> 1> <B -> 2>)
+    PT0100 17..18 expected `,` or a new line, found type or constructor name
+
+match x { 1 + => 2, B => 3 }
+  --> (match x <ERROR -> ERROR> <B -> 3>)
+    PT0100 12..13 expected `=>`, found `+`
+
+match x { A => 1, ), B => 2 }
+  --> (match x <A -> 1> <ERROR -> ERROR> <B -> 2>)
+    PT0102 18..19 unmatched `)`
+
+match x { A if => 1, B => 2 }
+  --> (match x <ERROR -> ERROR> <B -> 2>)
+    PT0100 15..17 expected an expression, found `=>`
+
+match x { A => 1,
+  --> (match x <A -> 1>)
+    PT0101 8..9 unclosed `{`
+
+handle gateway with g { a }
+  --> FAILED   rest: "gateway with g { a }"
+    PT0100 7..14 expected a capability, found identifier
+
+handle G g { a }
+  --> FAILED   rest: "g { a }"
+    PT0100 9..10 expected `with`, found identifier
+
+ fn(x) { x }
+  --> (\[] {=> x})
+    PT0100 5..6 expected `:`, found `)`
+
+ fn(x: Int) x
+  --> FAILED   rest: "x"
+    PT0100 12..13 expected `{`, found identifier
+
+f { |x y| a }; b
+  --> FAILED   rest: "; b"
+    PT0100 7..8 expected `,` or `|`, found identifier
+
+scope a
+  --> FAILED   rest: "a"
+    PT0100 6..7 expected `{`, found identifier

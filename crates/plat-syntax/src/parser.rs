@@ -30,9 +30,10 @@
 //!
 //! After an error the parser is at an unexpected token and cannot trust its
 //! position. It skips ahead to a token where it is safe to start again
-//! (**panic-mode recovery**), then continues. There are two levels:
+//! (**panic-mode recovery**), then continues. There are three levels:
 //!
 //! - inside a list, skip to the next `,` or the closing delimiter,
+//! - inside a block, skip to the next statement (see `blocks.rs`),
 //! - otherwise, skip to the next declaration.
 //!
 //! Newlines alone cannot mark safe points, because an unclosed `(` hides them.
@@ -49,10 +50,11 @@
 //!
 //! ## What is here so far
 //!
-//! M1 step 4: the core, `import`, types, patterns, and expressions without
-//! blocks. Other declarations are skipped without a diagnostic until step 6
-//! parses them, so `plat check` does not call the parser yet.
+//! M1 step 5: everything except declarations other than `import`. Those are
+//! skipped without a diagnostic until step 6 parses them, so `plat check` does
+//! not call the parser yet.
 
+use std::cell::Cell;
 use std::collections::HashSet;
 
 use plat_diag::{Code, Diagnostic, DiagnosticBag, FileId, SourceFile, Span, codes};
@@ -61,6 +63,7 @@ use crate::ast::{Ident, Program};
 use crate::lexer::{Lexed, lex};
 use crate::token::{Keyword, Token, TokenKind};
 
+mod blocks;
 mod exprs;
 mod items;
 mod literals;
@@ -77,9 +80,30 @@ const MAX_HEIGHT: u32 = 1000;
 /// What the position of an expression implies. See `exprs.rs`.
 #[derive(Debug, Clone, Copy)]
 struct Ctx {
-    /// In a head, where `{` starts the body (DECISIONS D-24).
-    no_brace: bool,
+    brace: Brace,
     arrow: Arrow,
+    /// In the type of a parameter between bars, where `|` ends the parameters
+    /// and so cannot continue a union (DECISIONS D-31).
+    in_bars: bool,
+}
+
+impl Ctx {
+    const NORMAL: Ctx = Ctx {
+        brace: Brace::Expr,
+        arrow: Arrow::Misplaced,
+        in_bars: false,
+    };
+}
+
+/// The meaning of `{` after an expression (DECISIONS D-24).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Brace {
+    /// A record or a trailing block.
+    Expr,
+    /// The body that follows a head.
+    Body,
+    /// The same in a `handle` head, which also allows a record.
+    HandleBody,
 }
 
 /// The meaning of `=>`.
@@ -88,7 +112,6 @@ enum Arrow {
     /// Implication, in a contract.
     Operator,
     /// The end of a match arm's guard.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by match, from step 5"))]
     Ends,
     /// Neither: `PT0110`.
     Misplaced,
@@ -146,6 +169,9 @@ struct Parser<'src> {
     deepest: u32,
     reported_too_deep: bool,
     ctx: Ctx,
+    /// How often `peek` was called since the last `bump`. A `Cell` can be
+    /// changed through `&self`, which is all that `peek` has.
+    looks: Cell<u32>,
     /// The closers that enclosing rules are waiting for, innermost last.
     closers: Vec<TokenKind>,
 }
@@ -166,10 +192,8 @@ impl<'src> Parser<'src> {
             depth: 0,
             deepest: 0,
             reported_too_deep: false,
-            ctx: Ctx {
-                no_brace: false,
-                arrow: Arrow::Misplaced,
-            },
+            ctx: Ctx::NORMAL,
+            looks: Cell::new(0),
             closers: Vec::new(),
         }
     }
@@ -178,6 +202,15 @@ impl<'src> Parser<'src> {
 
     /// The next token. At the end this stays on `Eof`, so peeking is safe.
     fn peek(&self) -> Token {
+        // Looking at one token this often means that a loop is stuck. Debug
+        // builds fail instead of hanging, so tests catch it.
+        if cfg!(debug_assertions) {
+            self.looks.set(self.looks.get() + 1);
+            assert!(
+                self.looks.get() < 100_000,
+                "the parser is not making progress"
+            );
+        }
         self.tokens[self.pos]
     }
 
@@ -200,6 +233,7 @@ impl<'src> Parser<'src> {
         let token = self.peek();
         if token.kind != TokenKind::Eof {
             self.pos += 1;
+            self.looks.set(0);
         }
         token
     }
@@ -217,8 +251,14 @@ impl<'src> Parser<'src> {
         self.eat(TokenKind::Kw(keyword))
     }
 
+    /// Skips newlines, and doc comments that are not above a declaration.
+    /// Those are ordinary comments (DECISIONS D-32).
     fn skip_newlines(&mut self) {
-        while self.eat(TokenKind::Newline) {}
+        while self.at(TokenKind::Newline)
+            || (self.at(TokenKind::DocComment) && !self.at_item_in_first_column())
+        {
+            self.bump();
+        }
     }
 
     fn previous(&self) -> Option<Token> {
@@ -459,8 +499,10 @@ impl<'src> Parser<'src> {
                 });
             }
             while !p.at(close) && !p.at_list_end() {
+                let before = p.pos;
                 p.recover_in_list();
-                if !p.at(close) && !p.at_list_end() && closes(p.peek_kind()) {
+                // Progress: recovery may have stopped right where it started.
+                if p.pos == before {
                     p.bump();
                 }
             }
@@ -479,8 +521,8 @@ impl<'src> Parser<'src> {
             other => other,
         };
         let ctx = Ctx {
-            no_brace: false,
             arrow,
+            ..Ctx::NORMAL
         };
         let result = self.with_ctx(ctx, f);
         self.closers.pop();
@@ -491,7 +533,14 @@ impl<'src> Parser<'src> {
     /// Either the code around it has ended, or the next token closes something
     /// that was opened earlier: in `f(xs[1)`, the `)` belongs to `f(`.
     fn at_list_end(&self) -> bool {
-        self.at(TokenKind::Eof) || self.at_item_in_first_column() || self.at_outer_closer()
+        // No list element starts with `let`, so the list must have ended. The
+        // end of an interpolation is always there, so it needs no guessing.
+        let at_stmt = self.closers.last() != Some(&TokenKind::InterpEnd)
+            && blocks::starts_only_stmt(self.peek_kind());
+        self.at(TokenKind::Eof)
+            || self.at_item_in_first_column()
+            || self.at_outer_closer()
+            || at_stmt
     }
 
     /// Does the next token close an enclosing delimiter, rather than the
@@ -513,7 +562,7 @@ impl<'src> Parser<'src> {
     /// Reports and skips a closer that closes nothing at all.
     fn skip_stray_closer(&mut self, close: TokenKind) -> bool {
         let kind = self.peek_kind();
-        let stray = closes(kind) && kind != close && !self.at_list_end();
+        let stray = closes(kind) && kind != close && !self.at_outer_closer();
         if stray {
             let message = format!("unmatched {}", kind.describe());
             self.error_here(codes::UNMATCHED_DELIMITER, message, "nothing is open here");
@@ -575,7 +624,7 @@ impl<'src> Parser<'src> {
         while !self.at(TokenKind::Eof) && !self.at_item_in_first_column() {
             let kind = self.peek_kind();
             if open == 0 {
-                if closes(kind) {
+                if closes(kind) || blocks::starts_only_stmt(kind) {
                     return;
                 }
                 if kind == TokenKind::Comma {

@@ -1,0 +1,37 @@
+---
+source: crates/plat-syntax/src/parser/tests/blocks.rs
+expression: "cases(&[\"handle Gateway with FakeGateway { up?: true } { f() }\",\n\"handle Gateway with StripeGateway.new(key) { run_app() }\",\n\"handle Db with mem { f() }\", \"handle Db with Mem { f() }\",\n\"handle Db with Mem {}\", \"handle Db with Mem { ..base, a: 1 } { f() }\",\n\"handle Db with Mem { a, b } { f() }\",\n\"handle A with a {\\n  handle B with b {\\n    f()\\n  }\\n}\",\n\"scope {\\n  let u = spawn Db.find(id)\\n  u.await?\\n}\",], expr)"
+---
+handle Gateway with FakeGateway { up?: true } { f() }
+  --> (handle Gateway FakeGateway{up?:true} {=> (call f)})
+
+handle Gateway with StripeGateway.new(key) { run_app() }
+  --> (handle Gateway (.new StripeGateway key) {=> (call run_app)})
+
+handle Db with mem { f() }
+  --> (handle Db mem {=> (call f)})
+
+handle Db with Mem { f() }
+  --> (handle Db Mem {=> (call f)})
+
+handle Db with Mem {}
+  --> (handle Db Mem {})
+
+handle Db with Mem { ..base, a: 1 } { f() }
+  --> (handle Db Mem{..base a:1} {=> (call f)})
+
+handle Db with Mem { a, b } { f() }
+  --> (handle Db Mem{a b} {=> (call f)})
+
+handle A with a {
+  handle B with b {
+    f()
+  }
+}
+  --> (handle A a {=> (handle B b {=> (call f)})})
+
+scope {
+  let u = spawn Db.find(id)
+  u.await?
+}
+  --> (scope {let u (spawn (.find Db id)); => (. u await?)})

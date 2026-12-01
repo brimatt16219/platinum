@@ -2,11 +2,12 @@
 
 use plat_diag::FileId;
 
-use super::shapes::{list, run, show_literal, show_type, table};
+use super::blocks::{show_arm, show_block, show_block_arg};
+use super::shapes::{list, run, show_literal, show_type, table, with_compiler_stack};
 use super::source;
 use crate::ast::{Arg, BlockArg, Expr, ExprKind, StrPart};
 use crate::lexer::lex;
-use crate::parser::{Arrow, Ctx, MAX_HEIGHT, PResult, Parser};
+use crate::parser::{Arrow, Brace, Ctx, MAX_HEIGHT, PResult, Parser};
 
 fn show_args(args: &[Arg]) -> String {
     list(args, |a| match &a.name {
@@ -16,7 +17,9 @@ fn show_args(args: &[Arg]) -> String {
 }
 
 fn call(head: String, args: &[Arg], block: &Option<BlockArg>) -> String {
-    let block = if block.is_some() { " BLOCK" } else { "" };
+    let block = block
+        .as_ref()
+        .map_or(String::new(), |b| format!(" {}", show_block_arg(b)));
     match args {
         [] => format!("({head}{block})"),
         _ => format!("({head} {}{block})", show_args(args)),
@@ -85,7 +88,31 @@ pub(super) fn show(e: &Expr) -> String {
         ExprKind::Continue => "continue".into(),
         ExprKind::Spawn(e) => format!("(spawn {})", show(e)),
         ExprKind::Error => "ERROR".into(),
-        other => format!("{other:?}"),
+        ExprKind::Block(b) => show_block(b),
+        ExprKind::If {
+            branches,
+            otherwise,
+        } => {
+            let branches = list(branches, |b| {
+                format!("{} {}", show(&b.cond), show_block(&b.body))
+            });
+            let otherwise = otherwise
+                .as_ref()
+                .map_or(String::new(), |b| format!(" else {}", show_block(b)));
+            format!("(if {branches}{otherwise})")
+        }
+        ExprKind::Match { scrutinee, arms } => {
+            format!("(match {} {})", show(scrutinee), list(arms, show_arm))
+        }
+        ExprKind::Handle { cap, handler, body } => {
+            format!(
+                "(handle {} {} {})",
+                cap.name,
+                show(handler),
+                show_block(body)
+            )
+        }
+        ExprKind::Scope(b) => format!("(scope {})", show_block(b)),
     }
 }
 
@@ -99,7 +126,13 @@ fn contract(src: &str) -> String {
 
 /// As in the head of an `if`, or in an arm's guard.
 fn in_ctx(p: &mut Parser<'_>, no_brace: bool, arrow: Arrow) -> PResult<Expr> {
-    p.with_ctx(Ctx { no_brace, arrow }, |p| p.parse_expr())
+    let brace = if no_brace { Brace::Body } else { Brace::Expr };
+    let ctx = Ctx {
+        brace,
+        arrow,
+        ..Ctx::NORMAL
+    };
+    p.with_ctx(ctx, |p| p.parse_expr())
 }
 
 fn head(src: &str) -> String {
@@ -392,6 +425,10 @@ fn height(e: &Expr) -> usize {
 /// limit, with one error, and no tree may exceed it.
 #[test]
 fn long_chains_are_limited() {
+    with_compiler_stack(check_long_chains_are_limited);
+}
+
+fn check_long_chains_are_limited() {
     let n = 50_000;
     for src in [
         format!("a{}", " + a".repeat(n)),
@@ -418,6 +455,10 @@ fn long_chains_are_limited() {
 
 #[test]
 fn chains_below_the_limit_are_fine() {
+    with_compiler_stack(check_chains_below_the_limit_are_fine);
+}
+
+fn check_chains_below_the_limit_are_fine() {
     for (src, deep) in [
         (format!("a{}", " + a".repeat(900)), 900),
         (format!("a{}", ".f(a + a)".repeat(900)), 900),
@@ -459,5 +500,20 @@ fn any_token_sequence_is_handled() {
                 "{src:?}: {shown}"
             );
         }
+    }
+}
+
+/// A function type between bars must not take the closing bar (D-31).
+#[test]
+fn function_types_between_bars() {
+    for src in [
+        "|f: fn() -> Int| f()",
+        "|f: fn(A) -> fn(B) -> C, x| f(x)",
+        "|f: block() -> Int| f()",
+        "|x: List[A | B]| x",
+    ] {
+        let shown = expr(src);
+        assert!(shown.starts_with(r"(\["), "{shown}");
+        assert!(!shown.contains("PT0") && !shown.contains("rest"), "{shown}");
     }
 }

@@ -455,11 +455,10 @@ pub enum ExprKind {
 
     // Control flow.
     Block(Block),
+    /// One branch for the `if` and one for each `else if`, in order.
     If {
-        cond: Box<Expr>,
-        then: Block,
-        /// Either another `If` or a `Block`.
-        otherwise: Option<Box<Expr>>,
+        branches: Vec<IfBranch>,
+        otherwise: Option<Block>,
     },
     Match {
         scrutinee: Box<Expr>,
@@ -539,6 +538,12 @@ pub struct LambdaParam {
 pub struct FieldInit {
     pub name: Ident,
     pub value: Option<Expr>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct IfBranch {
+    pub cond: Expr,
+    pub body: Block,
 }
 
 #[derive(Debug, Clone, PartialEq)]

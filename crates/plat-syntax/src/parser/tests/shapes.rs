@@ -67,7 +67,7 @@ pub(super) fn show_literal(literal: &Literal) -> String {
     }
 }
 
-fn show_pattern(pattern: &Pattern) -> String {
+pub(super) fn show_pattern(pattern: &Pattern) -> String {
     match &pattern.kind {
         PatternKind::Wildcard => "_".into(),
         PatternKind::Binding(name) => name.name.clone(),
@@ -137,6 +137,16 @@ pub(super) fn run<T>(
         ));
     }
     out
+}
+
+/// Runs `f` with the stack the compiler promises itself (DECISIONS D-31).
+pub(super) fn with_compiler_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    let thread = std::thread::Builder::new().stack_size(16 * 1024 * 1024);
+    thread
+        .spawn(f)
+        .expect("thread starts")
+        .join()
+        .expect("no panic")
 }
 
 fn ty(src: &str) -> String {
@@ -276,6 +286,10 @@ fn explained_pattern_examples_are_accurate() {
 /// not the delimiters are closed.
 #[test]
 fn deep_nesting_is_one_error() {
+    with_compiler_stack(check_deep_nesting);
+}
+
+fn check_deep_nesting() {
     let deep = 100_000;
     let nest = |open: &str, inner: &str, close: &str, n: usize| {
         format!("{}{inner}{}", open.repeat(n), close.repeat(n))

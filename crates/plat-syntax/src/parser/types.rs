@@ -26,9 +26,12 @@ fn error_type(span: Span) -> Option<Type> {
 
 #[cfg_attr(not(test), expect(dead_code, reason = "used by items, from step 6"))]
 impl Parser<'_> {
-    /// `type = union_type [ "where" expr ]`
+    /// `type = union_type [ "where" expr ]`, or only a base type between bars.
     pub(super) fn parse_type(&mut self) -> PResult<Type> {
         self.nested(|p| {
+            if p.ctx.in_bars {
+                return p.parse_base_type();
+            }
             let start = p.peek().span.start;
             let base = p.parse_union_type()?;
             if !p.eat_keyword(Keyword::Where) {

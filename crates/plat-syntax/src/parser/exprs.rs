@@ -34,22 +34,21 @@
 //!
 //! ## Context
 //!
-//! Two things depend on where an expression is (`Ctx`): whether `{` starts a
-//! body (DECISIONS D-24), and what `=>` means. Delimiters reset the first,
+//! Two things depend on where an expression is (`Ctx`): what `{` means
+//! (DECISIONS D-24), and what `=>` means. Delimiters reset the first,
 //! which is why parentheses allow anything inside.
 //!
 //! ## Depth
 //!
 //! The loop makes `1 + 1 + ...` without recursion, yet the tree gets one level
 //! deeper each time, because the old `lhs` moves down. `deepen` counts that.
-//!
-//! Blocks, `if`, `match`, and trailing blocks arrive in M1 step 5.
 
 use plat_diag::{Diagnostic, Span, codes};
 
-use super::{Arrow, Ctx, PResult, Parser, literals};
+use super::{Arrow, Brace, Ctx, PResult, Parser, literals};
 use crate::ast::{
-    Arg, BinaryOp, Expr, ExprKind, FieldInit, Ident, Lambda, LambdaParam, Literal, StrPart, UnaryOp,
+    Arg, BinaryOp, BlockArg, Expr, ExprKind, FieldInit, Ident, Lambda, LambdaParam, Literal,
+    StrPart, UnaryOp,
 };
 use crate::token::{Keyword, Quote, TokenKind};
 
@@ -112,6 +111,49 @@ fn starts_expr(kind: TokenKind) -> bool {
                 | K::Continue
         ),
         _ => false,
+    }
+}
+
+/// Can a trailing block follow? Only something that can be called, once.
+fn takes_block(expr: &Expr) -> bool {
+    match &expr.kind {
+        ExprKind::Name(_) | ExprKind::Field { .. } => true,
+        ExprKind::Call { block, .. } | ExprKind::MethodCall { block, .. } => block.is_none(),
+        _ => false,
+    }
+}
+
+/// `xs.each` with a block is the method call `xs.each() { ... }`.
+fn attach_block(expr: Expr, arg: BlockArg) -> ExprKind {
+    let block = Some(arg);
+    match expr.kind {
+        ExprKind::Call { callee, args, .. } => ExprKind::Call {
+            callee,
+            args,
+            block,
+        },
+        ExprKind::MethodCall {
+            receiver,
+            name,
+            args,
+            ..
+        } => ExprKind::MethodCall {
+            receiver,
+            name,
+            args,
+            block,
+        },
+        ExprKind::Field { base, name } => ExprKind::MethodCall {
+            receiver: base,
+            name,
+            args: Vec::new(),
+            block,
+        },
+        kind => ExprKind::Call {
+            callee: Box::new(Expr::new(kind, expr.span)),
+            args: Vec::new(),
+            block,
+        },
     }
 }
 
@@ -218,9 +260,15 @@ impl Parser<'_> {
         loop {
             match self.peek_kind() {
                 TokenKind::LParen | TokenKind::LBracket | TokenKind::Dot | TokenKind::Question => {}
+                TokenKind::LBrace if self.ctx.brace == Brace::Expr && takes_block(&expr) => {}
                 _ => return Ok(expr),
             }
             self.deepen()?;
+            if self.at(TokenKind::LBrace) {
+                let arg = self.parse_block_arg()?;
+                expr = Expr::new(attach_block(expr, arg), self.span_since(start));
+                continue;
+            }
             let base = Box::new(expr);
             let kind = match self.peek_kind() {
                 TokenKind::LParen => ExprKind::Call {
@@ -307,7 +355,12 @@ impl Parser<'_> {
             }
             T::UpperIdent => {
                 let name = self.expect_upper("a name")?;
-                if self.at(T::LBrace) && !self.ctx.no_brace {
+                let record = match self.ctx.brace {
+                    Brace::Expr => self.at(T::LBrace),
+                    Brace::Body => false,
+                    Brace::HandleBody => self.at(T::LBrace) && self.at_record_in_handle(),
+                };
+                if record {
                     self.parse_record(name)?
                 } else {
                     ExprKind::UpperName(name.name)
@@ -347,6 +400,15 @@ impl Parser<'_> {
                 self.bump();
                 ExprKind::Continue
             }
+            T::LBrace if self.ctx.brace == Brace::Expr => ExprKind::Block(self.parse_block()?),
+            T::Kw(K::If) => self.parse_if()?,
+            T::Kw(K::Match) => self.parse_match()?,
+            T::Kw(K::Handle) => self.parse_handle()?,
+            T::Kw(K::Scope) => {
+                self.bump();
+                ExprKind::Scope(self.parse_block()?)
+            }
+            T::Kw(K::Fn) if !self.at_item_in_first_column() => self.parse_fn_lambda()?,
             T::Kw(K::Spawn) => {
                 self.bump();
                 ExprKind::Spawn(Box::new(self.parse_expr()?))
@@ -457,7 +519,11 @@ impl Parser<'_> {
         while !self.eat(TokenKind::Bar) {
             let name = self.expect_lower("a parameter name")?;
             let ty = if self.eat(TokenKind::Colon) {
-                Some(self.parse_base_type()?)
+                let ctx = Ctx {
+                    in_bars: true,
+                    ..self.ctx
+                };
+                Some(self.with_ctx(ctx, Self::parse_base_type)?)
             } else {
                 None
             };

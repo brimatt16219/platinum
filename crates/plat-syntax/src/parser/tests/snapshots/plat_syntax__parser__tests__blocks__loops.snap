@@ -1,0 +1,30 @@
+---
+source: crates/plat-syntax/src/parser/tests/blocks.rs
+expression: "cases(&[\"{ while true { f() } }\", \"{ for x in xs { f(x) } }\",\n\"{ for (k, v) in m.entries { f(k) } }\",\n\"{\\n  while i < accts.len\\n    invariant i >= 0\\n    invariant sum >= 0\\n  {\\n    sum += accts[i].balance\\n    i += 1\\n  }\\n  sum\\n}\",\n\"{ while (xs.any? { |x| x > 3 }) { break } }\",\n\"{ for x in xs.filter(|y| y > 1) { continue } }\",], block)"
+---
+{ while true { f() } }
+  --> {while true {=> (call f)}}
+
+{ for x in xs { f(x) } }
+  --> {for x xs {=> (call f x)}}
+
+{ for (k, v) in m.entries { f(k) } }
+  --> {for (tuple k v) (. m entries) {=> (call f k)}}
+
+{
+  while i < accts.len
+    invariant i >= 0
+    invariant sum >= 0
+  {
+    sum += accts[i].balance
+    i += 1
+  }
+  sum
+}
+  --> {while (< i (. accts len)) inv (>= i 0) inv (>= sum 0) {sum Add (. (index accts i) balance); i Add 1}; => sum}
+
+{ while (xs.any? { |x| x > 3 }) { break } }
+  --> {while <(.any? xs [x]{=> (> x 3)})> {=> break}}
+
+{ for x in xs.filter(|y| y > 1) { continue } }
+  --> {for x (.filter xs (\[y] (> y 1))) {=> continue}}

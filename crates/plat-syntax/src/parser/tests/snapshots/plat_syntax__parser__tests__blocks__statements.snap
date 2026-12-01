@@ -1,0 +1,64 @@
+---
+source: crates/plat-syntax/src/parser/tests/blocks.rs
+expression: "cases(&[\"{}\", \"{ x }\", \"{ x; }\", \"{\\n  x\\n}\", \"{ a; b; c }\",\n\"{\\n  let y = f(x)\\n\\n  log(y)\\n  y + 1\\n}\", \"{ let (a, b): (Int, Int) = p }\",\n\"{ let n: Int where self > 0 = 5 }\", \"{ var total = 0.0f }\",\n\"{ total += x; total -= 1; total *= 2; total /= 2; total = 0 }\",\n\"{ acct.balance -= 10; xs[i + 1] = v; rows[i].total = 0 }\",\n\"{ assert r.ok?; assert a => b, \\\"why\\\" }\", \"{ x /// note\\n  y /// note\\n}\",\n\"{ /// note\\n  x }\", \"{ return }\", \"{\\n  return\\n  x\\n}\",], block)"
+---
+{}
+  --> {}
+
+{ x }
+  --> {=> x}
+
+{ x; }
+  --> {=> x}
+
+{
+  x
+}
+  --> {=> x}
+
+{ a; b; c }
+  --> {a; b; => c}
+
+{
+  let y = f(x)
+
+  log(y)
+  y + 1
+}
+  --> {let y (call f x); (call log y); => (+ y 1)}
+
+{ let (a, b): (Int, Int) = p }
+  --> {let (tuple a b):(tuple Int Int) p}
+
+{ let n: Int where self > 0 = 5 }
+  --> {let n:refined 5}
+
+{ var total = 0.0f }
+  --> {var total 0.0f}
+
+{ total += x; total -= 1; total *= 2; total /= 2; total = 0 }
+  --> {total Add x; total Sub 1; total Mul 2; total Div 2; total Set 0}
+
+{ acct.balance -= 10; xs[i + 1] = v; rows[i].total = 0 }
+  --> {acct.balance Sub 10; xs[(+ i 1)] Set v; rows[i].total Set 0}
+
+{ assert r.ok?; assert a => b, "why" }
+  --> {assert (. r ok?); assert (=> a b) "why"}
+
+{ x /// note
+  y /// note
+}
+  --> {x; => y}
+
+{ /// note
+  x }
+  --> {=> x}
+
+{ return }
+  --> {=> (return)}
+
+{
+  return
+  x
+}
+  --> {(return); => x}

@@ -263,6 +263,19 @@ impl Parser<'_> {
         Ok(literal)
     }
 
+    /// A string whose value is known at compile time.
+    pub(super) fn parse_plain_string(&mut self, what: &str) -> PResult<String> {
+        use TokenKind::*;
+        match self.peek_kind() {
+            Str { .. } | RawStr | StrStart { .. } => {}
+            _ => return Err(self.expected(what)),
+        }
+        match self.parse_literal(what)? {
+            Literal::Str(text) => Ok(text),
+            _ => Err(self.expected(what)),
+        }
+    }
+
     /// The value of a string token without interpolations.
     fn string_body(&self, text: &str, quote: Quote) -> String {
         match quote {

@@ -1,0 +1,51 @@
+---
+source: crates/plat-syntax/src/parser/tests/blocks.rs
+expression: "cases(&[\"xs.each { |x| f(x) }\", \"xs.fold(0) { |a, b| a + b }\",\n\"retry(3) { f() }?\", \"scope_of { x }\", \"f { || 1 }\", \"f { |x: Int, y| x }\",\n\"xs\\n  .reject { |i| i.paid? }\\n  .map { |i| i.amount }\\n  .sum\",\n\"xs.each { |x|\\n  let y = x\\n  y\\n}\", \"f(xs.map { |x| x }, y)\",\n\" fn(x: Int) -> Int { x + 1 }\", \" fn() { f() }\",\n\" fn(x: Int) -> Int where self > 0 { x }\", \"{ a }\", \"f(x) { a } { b }\",],\nexpr)"
+---
+xs.each { |x| f(x) }
+  --> (.each xs [x]{=> (call f x)})
+
+xs.fold(0) { |a, b| a + b }
+  --> (.fold xs 0 [a b]{=> (+ a b)})
+
+retry(3) { f() }?
+  --> (? (call retry 3 []{=> (call f)}))
+
+scope_of { x }
+  --> (call scope_of []{=> x})
+
+f { || 1 }
+  --> (call f []{=> 1})
+
+f { |x: Int, y| x }
+  --> (call f [x y]{=> x})
+
+xs
+  .reject { |i| i.paid? }
+  .map { |i| i.amount }
+  .sum
+  --> (. (.map (.reject xs [i]{=> (. i paid?)}) [i]{=> (. i amount)}) sum)
+
+xs.each { |x|
+  let y = x
+  y
+}
+  --> (.each xs [x]{let y x; => y})
+
+f(xs.map { |x| x }, y)
+  --> (call f (.map xs [x]{=> x}) y)
+
+ fn(x: Int) -> Int { x + 1 }
+  --> (\[x:Int] {=> (+ x 1)})
+
+ fn() { f() }
+  --> (\[] {=> (call f)})
+
+ fn(x: Int) -> Int where self > 0 { x }
+  --> (\[x:Int] {=> x})
+
+{ a }
+  --> {=> a}
+
+f(x) { a } { b }
+  --> (call f x []{=> a})   rest: "{ b }"

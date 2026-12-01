@@ -188,6 +188,18 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Alternatives:** for 1, require parentheses around union types in lambdas, which needs a grouping syntax for types. For 4, grow the stack on demand (the `stacker` crate), an extra dependency.
 **Why:** 1 and 2 remove ambiguities in the grammar. 4 turns a possible crash into a diagnostic.
 
+## D-32: Block and statement details
+**Status:** proposed (M1 step 5).
+**Choice:**
+1. Newlines and `;` separate statements. Neither discards a value: `{ x; }` has the value `x`, like `{ x }`.
+2. A `///` comment that is not directly above a declaration is an ordinary comment.
+3. Match arms are separated by `,` or a new line. After a `{ ... }` body neither is needed, and nothing may be attached to that body, so `A => { x } -1 => y` is two arms.
+4. A trailing block may follow a name, a field, or a call that has none yet: `f { }`, `x.f { }`, `f(a) { }`. The grammar allowed it after any operand, such as `5 { }`.
+5. A `{` may start a line after any head, not only those listed in D-21: also `if`, `match`, and `handle`.
+6. A declaration keyword in the first column always starts a declaration, even inside an unfinished one. So an `fn` lambda cannot start in the first column.
+**Alternatives:** for 1, Rust's rule that `;` discards the value. Rejected because the grammar treats `;` and a newline as the same token, and a tail expression is always followed by a newline in formatted code.
+**Why:** 1 to 5 resolve cases the grammar leaves open or ambiguous. 6 is what makes error recovery reliable, and formatted code is never affected.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.

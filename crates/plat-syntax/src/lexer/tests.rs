@@ -686,3 +686,14 @@ fn string_mistakes_never_swallow_the_next_newline() {
     }
     assert!(checked > 10_000, "only {checked} inputs were checked");
 }
+
+/// A doc comment after a statement must not hide the newline that ends it.
+#[test]
+fn newline_after_a_trailing_doc_comment() {
+    assert_eq!(layout("a /// note\nb\n").matches('⏎').count(), 2);
+    // Doc comments on their own lines still add nothing.
+    assert_eq!(
+        layout("/// one\n/// two\nfn f() {}\n").matches('⏎').count(),
+        1
+    );
+}

@@ -1,0 +1,102 @@
+---
+source: crates/plat-syntax/src/parser/tests/blocks.rs
+assertion_line: 230
+expression: "cases(&[\"{ let x }\", \"{ let = 1\\n  ok }\", \"{ let X = }\", \"{ var 1 = 2; ok }\",\n\"{ a b }\", \"{ f() = 1; ok }\", \"{ a + b += 1; ok }\", \"{ a => b; ok }\",\n\"{ while { } }\", \"{ while x ok }\", \"{ for in xs { } }\", \"{ assert a, b; ok }\",\n\"{ assert a, \\\"#{b}\\\"; ok }\", \"{ 5 { a } }\", \"{ a; ); b }\", \"{ a\",\n\"{ f(1, 2\\n  let y = 3\\n  y }\", \"{ [1, (2\\n  let y = 3\\n  f(y }\",\n\"{ let a = \\n  let b = 2\\n  b }\", \"{ let a = {\\n  let b = 2\\n  b }\",\n\"{ \\\"#{f(let}\\\"; ok }\", \"{ \\\"#{let x}\\\"; ok }\",], block)"
+---
+{ let x }
+  --> {ERROR}
+    PT0100 8..9 expected `=`, found `}`
+
+{ let = 1
+  ok }
+  --> {ERROR; => ok}
+    PT0100 6..7 expected a pattern, found `=`
+
+{ let X = }
+  --> {ERROR}
+    PT0100 10..11 expected an expression, found `}`
+
+{ var 1 = 2; ok }
+  --> {ERROR; => ok}
+    PT0100 6..7 expected a variable name, found integer literal
+
+{ a b }
+  --> {a; => b}
+    PT0100 4..5 expected a new line or `;`, found identifier
+
+{ f() = 1; ok }
+  --> {ERROR; => ok}
+    PT0108 2..5 cannot assign to this expression
+
+{ a + b += 1; ok }
+  --> {ERROR; => ok}
+    PT0108 2..7 cannot assign to this expression
+
+{ a => b; ok }
+  --> {(=> a b); => ok}
+    PT0110 4..6 `=>` is only an operator in contracts
+
+{ while { } }
+  --> {ERROR}
+    PT0100 8..9 expected an expression, found `{`
+
+{ while x ok }
+  --> {ERROR}
+    PT0100 10..12 expected `{`, found identifier
+
+{ for in xs { } }
+  --> {ERROR}
+    PT0100 6..8 expected a pattern, found `in`
+
+{ assert a, b; ok }
+  --> {ERROR; => ok}
+    PT0100 12..13 expected a message string, found identifier
+
+{ assert a, "#{b}"; ok }
+  --> {ERROR; => ok}
+    PT0106 12..13 interpolation is not allowed here
+
+{ 5 { a } }
+  --> {5; => {=> a}}
+    PT0100 4..5 expected a new line or `;`, found `{`
+
+{ a; ); b }
+  --> {a; ERROR; => b}
+    PT0102 5..6 unmatched `)`
+
+{ a
+  --> {=> a}
+    PT0101 0..1 unclosed `{`
+
+{ f(1, 2
+  let y = 3
+  y }
+  --> {ERROR; let y 3; => y}
+    PT0101 3..4 unclosed `(`
+
+{ [1, (2
+  let y = 3
+  f(y }
+  --> {ERROR; let y 3; ERROR}
+    PT0101 6..7 unclosed `(`
+    PT0101 24..25 unclosed `(`
+
+{ let a = 
+  let b = 2
+  b }
+  --> {ERROR; let b 2; => b}
+    PT0100 13..16 expected an expression, found `let`
+
+{ let a = {
+  let b = 2
+  b }
+  --> {let a {let b 2; => b}}
+    PT0101 0..1 unclosed `{`
+
+{ "#{f(let}"; ok }
+  --> {(str ERROR); => ok}
+    PT0101 6..7 unclosed `(`
+
+{ "#{let x}"; ok }
+  --> {(str ERROR); => ok}
+    PT0100 5..8 expected an expression, found `let`

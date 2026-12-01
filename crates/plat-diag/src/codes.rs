@@ -160,6 +160,7 @@ pub const EXPECTED_ITEM: Code = Code(104);
 pub const NUMBER_OUT_OF_RANGE: Code = Code(105);
 pub const INTERPOLATION_NOT_ALLOWED: Code = Code(106);
 pub const CHAINED_OPERATOR: Code = Code(107);
+pub const INVALID_ASSIGNMENT_TARGET: Code = Code(108);
 pub const IMPLICATION_OUTSIDE_CONTRACT: Code = Code(110);
 
 /// All known codes, in ascending order.
@@ -478,6 +479,24 @@ Fix, write both comparisons:
     0 <= n && n <= 100
 
 The same goes for `==`, and for ranges such as `1..5..10`."#,
+    },
+    CodeInfo {
+        code: INVALID_ASSIGNMENT_TARGET,
+        title: "cannot assign to this expression",
+        explanation: r#"The left side of an assignment is not something that can be assigned.
+
+Only a variable, or a field or element of one, can be assigned: `x`,
+`acct.balance`, `xs[0]`, `rows[i].total`. The result of a call or an operator
+is a temporary value, so assigning to it would have no effect.
+
+Example:
+
+    total() = 5            // error: the result of a call
+
+Fix, assign to a variable, or use `==` to compare:
+
+    total = 5
+    total() == 5"#,
     },
     CodeInfo {
         code: IMPLICATION_OUTSIDE_CONTRACT,

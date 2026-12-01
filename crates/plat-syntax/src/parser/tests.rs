@@ -3,6 +3,7 @@
 //! `show` renders the tree compactly, one item per line, followed by the
 //! diagnostics as `code line:col message`.
 
+mod blocks;
 mod exprs;
 mod shapes;
 

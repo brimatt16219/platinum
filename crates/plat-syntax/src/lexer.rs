@@ -280,6 +280,13 @@ impl<'src> Lexer<'src> {
         self.tokens.last().map(|t| t.kind)
     }
 
+    /// The last token that is not a comment. In `x /// note`, the newline ends
+    /// the statement `x`.
+    fn kind_before_newline(&self) -> Option<TokenKind> {
+        let mut code = self.tokens.iter().rev().map(|t| t.kind);
+        code.find(|k| *k != TokenKind::DocComment)
+    }
+
     // --- The main loop -------------------------------------------------
 
     fn run(&mut self) {
@@ -307,7 +314,7 @@ impl<'src> Lexer<'src> {
                     if self.pending_newline.is_none()
                         && self.newlines_significant()
                         && self
-                            .previous_kind()
+                            .kind_before_newline()
                             .is_some_and(TokenKind::can_end_statement)
                     {
                         self.pending_newline = Some(start);
