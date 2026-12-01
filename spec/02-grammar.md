@@ -61,10 +61,12 @@ base_type     = UIDENT [ type_args ]                    (* Int, List[T], Result[
               | "(" ")"                                 (* Unit *)
               | "(" type "," type { "," type } ")"      (* tuple *)
               | record_body                             (* anonymous record type *)
-              | "fn" "(" [ type { "," type } ] ")" "->" type [ "needs" cap_list ]
+              | "fn" "(" [ type { "," type } ] ")" "->" type [ "needs" cap_list ]   (* "needs" on the same line (D-30) *)
               | "block" "(" [ type { "," type } ] ")" "->" type ;   (* parameter position only *)
 type_args     = "[" type { "," type } [ "," ] "]" ;
 ```
+
+A `needs` on the same line as a function type belongs to that type; on a new line it is a clause of the function being declared. A capability list ends at a comma that is not followed by an uppercase name, so `f: fn() -> A needs Net, b: Int` is two parameters. In `(fn() -> A needs Net, Int)`, `Int` is read as a capability, so put a function type with `needs` last (DECISIONS D-30).
 
 ## Statements and blocks
 
@@ -148,9 +150,10 @@ pattern       = "_"
               | LIDENT                                  (* binding *)
               | pat_literal
               | UIDENT [ "(" pattern { "," pattern } ")" ]          (* constructor / tag *)
-              | UIDENT "{" field_pat { "," field_pat } [ "," ".." ] "}"
+              | UIDENT "{" ( field_pat { "," field_pat } [ "," ".." ] | ".." ) "}"
+              | "(" ")"                                 (* unit *)
               | "(" pattern "," pattern { "," pattern } ")"
-              | "[" [ pattern { "," pattern } [ "," ".." LIDENT ] ] "]"
+              | "[" [ pattern { "," pattern } [ "," ".." LIDENT ] | ".." LIDENT ] "]"
               | pattern "|" pattern                     (* or-pattern *)
               | pat_literal ( ".." | "..=" ) pat_literal ;   (* range *)
 pat_literal   = literal | "-" number ;                  (* number: an integer, decimal, or float literal (D-29) *)

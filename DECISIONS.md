@@ -166,7 +166,7 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Why:** 1 and 4 match how the spec already writes code. 2 makes one text mean one thing, choosing the reading every example uses.
 
 ## D-30: Literal values, triple-quoted strings, and small type and pattern rules
-**Status:** proposed (M1 step 3).
+**Status:** accepted (2026-11-30, proposed in M1 step 3).
 **Choice:**
 1. Triple-quoted strings: (a) if only spaces follow the opening quotes, that line is dropped; (b) if only spaces precede the closing quotes, that line and the newline before it are dropped, so the value does not end in a newline; (c) the whitespace shared by the start of every non-blank line is removed, where the closing quotes' own indentation does not count; (d) blank lines become empty and `
 ` becomes `

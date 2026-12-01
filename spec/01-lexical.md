@@ -58,6 +58,7 @@ Number literal rules (DECISIONS D-22):
 - Digits followed directly by `f` are a `Float` even without a decimal point: `1f`.
 - Size suffixes (`i8` to `u64`) apply to whole numbers in any base (`42i64`, `0xFFu8`, `0b1i8`), not to decimals (`1.5i32` is `PT0006`). `f` applies only to base-10 numbers; in hex, `f` is a digit.
 - Base prefixes are lowercase only (`0x`, `0b`); hex digits may be either case. There are no octal literals. Leading zeros are allowed (`007` is 7).
+- A `Decimal` or `Float` literal that its type cannot hold is an error (`PT0105`, DECISIONS D-30). It is never rounded to fit a `Decimal`, and never becomes infinity or zero. Ordinary IEEE rounding of a `Float` is fine.
 - A `.` starts a fractional part only when a digit follows it, so `1..5` and `1.max(2)` keep their `.`. Directly after a `.` token no fraction is read, so tuple access `pair.0.1` means `(pair.0).1`.
 
 String escapes: `\n \t \r \\ \" \# \u{1F600}`. Interpolation `#{expr}` requires `expr` to implement `Show`. A `Float` is shown as the shortest text that reads back as the same value, always with a decimal point or exponent: `1.0`, not `1` (DECISIONS D-28).
@@ -67,6 +68,12 @@ String literal rules (DECISIONS D-23):
 - Only triple-quoted strings span lines. An ordinary `"..."` or raw `r"..."` string that reaches the end of its line is an error (`PT0002`), reported at the opening quote.
 - A `#{` inside an ordinary string must be closed on the same line (`PT0007`). Inside a triple-quoted string an interpolation may span lines.
 - A triple-quoted string ends at the first `"""`. Inside it, `"` and `""` are ordinary text; a `"` directly before the closing `"""` must be escaped as `\"`.
+- The value of a triple-quoted string (DECISIONS D-30), worked out before escapes are decoded:
+  - If only spaces follow the opening quotes, that line is dropped. If only spaces precede the closing quotes, that line and the newline before it are dropped, so the value does not end in a newline.
+  - The whitespace shared by the start of every non-blank line is removed. The indentation of the closing quotes does not count.
+  - Blank lines become empty, and `
+` becomes `
+`.
 - Raw strings are `r`, zero or more `#`, then `"`, and end at `"` followed by the same number of `#`: `r#"say "hi""#`. They have no escapes and no interpolation. There is no raw triple-quoted form.
 - `\u{...}` takes 1 to 6 hex digits naming a Unicode scalar value (no surrogates `D800` to `DFFF`, nothing above `10FFFF`); anything else is `PT0004`.
 
