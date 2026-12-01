@@ -1,0 +1,30 @@
+---
+source: crates/plat-syntax/src/parser/tests/shapes.rs
+expression: "table(&[\"_\", \"x\", \"None\", \"Some(Circle(r))\", \"Money { cents, ccy: USD, .. }\",\n\"Money { .. }\", \"(a, (b, _))\", \"()\", \"[]\", \"[a, b]\", \"[first, ..rest]\",\n\"A | B(1 | 2) | _\", \"0xFF\", \"-1\", \"255u8\", \"-1.50\", \"1.5f\", \"true\", \"1..10\",\n\"-10..=-1\", r#\"\"a\\tb\"\"#, r#\"r\"C:\\n\"\"#, \"\\\"\\\"\\\"\\n  a\\n    b\\n  \\\"\\\"\\\"\",], pat)"
+---
+_                                        _
+x                                        x
+None                                     None
+Some(Circle(r))                          (Some (Circle r))
+Money { cents, ccy: USD, .. }            Money{cents ccy:USD ..}
+Money { .. }                             Money{ ..}
+(a, (b, _))                              (tuple a (tuple b _))
+()                                       ()
+[]                                       []
+[a, b]                                   [a b]
+[first, ..rest]                          [first ..rest]
+A | B(1 | 2) | _                         (or A (B (or 1 2)) _)
+0xFF                                     255
+-1                                       -1
+255u8                                    255:U8
+-1.50                                    -1.50d
+1.5f                                     1.5f
+true                                     true
+1..10                                    (.. 1 10)
+-10..=-1                                 (..= -10 -1)
+"a\tb"                                   "a\tb"
+r"C:\n"                                  "C:\\n"
+"""
+ a
+   b
+ """                      "a\n  b"

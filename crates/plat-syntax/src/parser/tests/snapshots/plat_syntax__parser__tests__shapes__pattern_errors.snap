@@ -1,0 +1,42 @@
+---
+source: crates/plat-syntax/src/parser/tests/shapes.rs
+assertion_line: 231
+expression: "table(&[\"fn\", \"Some()\", \"(a)\", \"Money { }\", \"Money { .., cents }\",\n\"[..rest, a]\", \"[..]\", \"-x\", \"-\\\"a\\\"\", \"1..\", \"1..x\", \"[a, $, b]\", \"(a, +)\",\nr##\"\"a #{x}\"\"##, r##\"[a, \"#{f(\"#{y}\")}\", b]\"##,\n\"0.00000000000000000000000000001\", \"1e999f\", \"[1e999f, 1e-999f]\",], pat)"
+---
+fn                                       FAILED   rest: "fn"
+   PT0100 0..0 expected a pattern, found `fn`
+Some()                                   Some
+   PT0100 4..6 expected a pattern between `(` and `)`
+(a)                                      a
+   PT0100 0..3 a tuple pattern needs at least two patterns
+Money { }                                Money{}
+   PT0100 6..9 expected a field between `{` and `}`
+Money { .., cents }                      Money{ ..}
+   PT0100 12..17 nothing may follow `..` in a pattern
+[..rest, a]                              [ERROR ..rest]
+   PT0100 9..10 nothing may follow `..` in a pattern
+[..]                                     [ERROR]
+   PT0100 3..4 expected a name for the remaining elements, found `]`
+-x                                       FAILED   rest: "x"
+   PT0100 1..2 expected a number, found identifier
+-"a"                                     FAILED   rest: "\"a\""
+   PT0100 1..4 expected a number, found string literal
+1..                                      FAILED
+   PT0100 3..3 expected a literal, found end of file
+1..x                                     FAILED   rest: "x"
+   PT0100 3..4 expected a literal, found identifier
+[a, $, b]                                [a ERROR b]
+   PT0001 4..5 unexpected character `$`
+(a, +)                                   (tuple a ERROR)
+   PT0100 4..5 expected a pattern, found `+`
+"a #{x}"                                 FAILED
+   PT0106 0..3 interpolation is not allowed here
+[a, "#{f("#{y}")}", b]                   [a ERROR b]
+   PT0106 4..5 interpolation is not allowed here
+0.00000000000000000000000000001          0d
+   PT0105 0..31 number literal cannot be represented
+1e999f                                   0.0f
+   PT0105 0..6 number literal cannot be represented
+[1e999f, 1e-999f]                        [0.0f 0.0f]
+   PT0105 1..7 number literal cannot be represented
+   PT0105 9..16 number literal cannot be represented

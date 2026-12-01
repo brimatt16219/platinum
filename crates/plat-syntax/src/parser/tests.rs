@@ -3,6 +3,8 @@
 //! `show` renders the tree compactly, one item per line, followed by the
 //! diagnostics as `code line:col message`.
 
+mod shapes;
+
 use plat_diag::{FileId, SourceFile};
 
 use super::{MAX_DEPTH, PResult, Parser, parse};
@@ -111,7 +113,7 @@ fn nesting_limit_is_a_diagnostic() {
         p.nested(|p| deeper(p, levels - 1))
     }
     let file = source("x");
-    let mut p = Parser::new(FileId(0), file.text(), lex(FileId(0), &file).tokens);
+    let mut p = Parser::new(FileId(0), file.text(), &lex(FileId(0), &file));
 
     assert!(deeper(&mut p, MAX_DEPTH).is_ok());
     assert!(p.diagnostics.is_empty());
@@ -200,7 +202,7 @@ fn item_spans_exclude_the_newline() {
 #[test]
 fn bump_stops_at_eof() {
     let file = source("a");
-    let mut p = Parser::new(FileId(0), file.text(), lex(FileId(0), &file).tokens);
+    let mut p = Parser::new(FileId(0), file.text(), &lex(FileId(0), &file));
     for _ in 0..5 {
         p.bump();
     }

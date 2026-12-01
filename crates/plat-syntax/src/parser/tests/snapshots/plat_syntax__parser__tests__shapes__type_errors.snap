@@ -1,0 +1,35 @@
+---
+source: crates/plat-syntax/src/parser/tests/shapes.rs
+assertion_line: 175
+expression: "table(&[\"int\", \"List[\", \"List[]\", \"List[1, Int]\", \"(Int)\", \"(Int, 1)\", \"{}\",\n\"{ cents }\", \"{ cents: }\", \"fn(Int)\", \"fn(Int) ->\", \"Timeout()\",\n\"Timeout(after)\", \"A |\", \"List[$]\",], ty)"
+---
+int                                      FAILED   rest: "int"
+   PT0100 0..3 expected a type, found identifier
+List[                                    FAILED
+   PT0101 4..5 unclosed `[`
+List[]                                   List
+   PT0100 4..6 expected a type between `[` and `]`
+List[1, Int]                             List[ERROR Int]
+   PT0100 5..6 expected a type, found integer literal
+(Int)                                    Int
+   PT0100 0..5 a tuple type needs at least two types
+(Int, 1)                                 (tuple Int ERROR)
+   PT0100 6..7 expected a type, found integer literal
+{}                                       {}
+   PT0100 0..2 expected a field between `{` and `}`
+{ cents }                                {}
+   PT0100 8..9 expected `:`, found `}`
+{ cents: }                               {}
+   PT0100 9..10 expected a type, found `}`
+fn(Int)                                  FAILED
+   PT0100 7..7 expected `->`, found end of file
+fn(Int) ->                               FAILED
+   PT0100 10..10 expected a type, found end of file
+Timeout()                                Timeout()
+   PT0100 7..9 expected a field between `(` and `)`
+Timeout(after)                           Timeout(ERROR)
+   PT0100 13..14 expected `:`, found `)`
+A |                                      FAILED
+   PT0100 3..3 expected a type, found end of file
+List[$]                                  List[ERROR]
+   PT0001 5..6 unexpected character `$`

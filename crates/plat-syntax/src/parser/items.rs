@@ -89,15 +89,18 @@ impl Parser<'_> {
         };
 
         let names = if self.at(TokenKind::LBrace) {
-            self.comma_list(TokenKind::LBrace, TokenKind::RBrace, |p| {
-                match p.peek_kind() {
+            self.comma_list(
+                TokenKind::LBrace,
+                TokenKind::RBrace,
+                |p| match p.peek_kind() {
                     TokenKind::LowerIdent | TokenKind::UpperIdent => {
                         let token = p.bump();
                         Ok(p.ident(token))
                     }
                     _ => Err(p.expected("a name to import")),
-                }
-            })?
+                },
+                |_| None,
+            )?
         } else {
             Vec::new()
         };

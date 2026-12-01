@@ -165,6 +165,19 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Alternatives:** for 1, require braces (`Ok(v) => { return Ok(v) }`). For 3, a separate keyword for union aliases, which can be added later without breaking code.
 **Why:** 1 and 4 match how the spec already writes code. 2 makes one text mean one thing, choosing the reading every example uses.
 
+## D-30: Literal values, triple-quoted strings, and small type and pattern rules
+**Status:** proposed (M1 step 3).
+**Choice:**
+1. Triple-quoted strings: (a) if only spaces follow the opening quotes, that line is dropped; (b) if only spaces precede the closing quotes, that line and the newline before it are dropped, so the value does not end in a newline; (c) the whitespace shared by the start of every non-blank line is removed, where the closing quotes' own indentation does not count; (d) blank lines become empty and `
+` becomes `
+`. This happens before escapes are decoded. The spec says only "leading indentation stripped".
+2. A `Decimal` or `Float` literal its type cannot hold is an error (`PT0105`), never rounded to fit, made infinite, or made zero. Ordinary IEEE rounding of a `Float` is fine. Whether a sized integer fits (`300u8`) is a type question, left to M2.
+3. `needs` directly after a function type, on the same line, belongs to that type. On a new line it is a clause of the function being declared. Its list ends at a comma not followed by an uppercase name.
+4. The patterns `()` and `[..rest]` are allowed. The grammar omitted both by accident.
+**Alternatives:** for 1, count the closing quotes' indentation (Java, Swift), which allows a value whose every line is indented. For 1(b), keep the final newline (Java).
+**Why:** 1 gives the value most people expect from the layout, the same on every operating system. 2 keeps the promise that a `Decimal` is exact.
+**Consequence of 3:** in `(fn() -> A needs Net, Int)`, `Int` is read as a capability, so put a function type with `needs` last.
+
 ## Open questions (to decide during implementation)
 
 - **Q-01 (M6):** stack vs register bytecode.

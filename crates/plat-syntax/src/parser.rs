@@ -49,22 +49,24 @@
 //!
 //! ## What is here so far
 //!
-//! M1 step 2: the core, and `import`. Other declarations are skipped without a
-//! diagnostic until step 6 parses them, so `plat check` does not call the
-//! parser yet.
+//! M1 step 3: the core, `import`, types, and patterns. Other declarations are
+//! skipped without a diagnostic until step 6 parses them, so `plat check` does
+//! not call the parser yet.
 
 use std::collections::HashSet;
 
 use plat_diag::{Code, Diagnostic, DiagnosticBag, FileId, SourceFile, Span, codes};
 
 use crate::ast::{Ident, Program};
-use crate::lexer::lex;
+use crate::lexer::{Lexed, lex};
 use crate::token::{Keyword, Token, TokenKind};
 
 mod items;
+mod literals;
+mod patterns;
+mod types;
 
 /// The deepest nesting allowed (`PT0103`).
-#[cfg_attr(not(test), expect(dead_code, reason = "used by types, from step 3"))]
 const MAX_DEPTH: u32 = 128;
 
 /// The result of parsing: always a tree, plus every problem found by the lexer
@@ -78,12 +80,7 @@ pub struct Parsed {
 /// Lexes and parses one file.
 pub fn parse(file: FileId, source: &SourceFile) -> Parsed {
     let lexed = lex(file, source);
-    let mut parser = Parser::new(file, source.text(), lexed.tokens);
-    parser.lexer_errors = lexed
-        .diagnostics
-        .iter()
-        .map(|d| d.primary.span.start)
-        .collect();
+    let mut parser = Parser::new(file, source.text(), &lexed);
     let program = parser.parse_program();
 
     let mut diagnostics = lexed.diagnostics;
@@ -118,8 +115,10 @@ struct Parser<'src> {
 }
 
 impl<'src> Parser<'src> {
-    fn new(file: FileId, src: &'src str, tokens: Vec<Token>) -> Parser<'src> {
+    fn new(file: FileId, src: &'src str, lexed: &Lexed) -> Parser<'src> {
+        let tokens = lexed.tokens.clone();
         debug_assert_eq!(tokens.last().map(|t| t.kind), Some(TokenKind::Eof));
+        let lexer_errors = lexed.diagnostics.iter().map(|d| d.primary.span.start);
         Parser {
             file,
             src,
@@ -127,7 +126,7 @@ impl<'src> Parser<'src> {
             pos: 0,
             diagnostics: DiagnosticBag::new(),
             last_error_pos: None,
-            lexer_errors: HashSet::new(),
+            lexer_errors: lexer_errors.collect(),
             depth: 0,
         }
     }
@@ -141,6 +140,12 @@ impl<'src> Parser<'src> {
 
     fn peek_kind(&self) -> TokenKind {
         self.peek().kind
+    }
+
+    /// The token after the next one.
+    fn peek_second_kind(&self) -> TokenKind {
+        let next = (self.pos + 1).min(self.tokens.len() - 1);
+        self.tokens[next].kind
     }
 
     fn at(&self, kind: TokenKind) -> bool {
@@ -267,6 +272,16 @@ impl<'src> Parser<'src> {
         }
     }
 
+    /// Consumes an uppercase name.
+    fn expect_upper(&mut self, what: &str) -> PResult<Ident> {
+        if self.at(TokenKind::UpperIdent) {
+            let token = self.bump();
+            Ok(self.ident(token))
+        } else {
+            Err(self.expected(what))
+        }
+    }
+
     /// Consumes a name after a `.`, where keywords are ordinary names
     /// (DECISIONS D-28): `std.test`. A declaration on the next line is not one:
     /// after an unfinished `import std.`, the next `import` is a new item.
@@ -282,7 +297,6 @@ impl<'src> Parser<'src> {
 
     /// Runs `f` one level deeper, or reports `PT0103` at the limit. Every
     /// grammar rule that can contain itself must go through here.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by types, from step 3"))]
     fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> PResult<T>) -> PResult<T> {
         if self.depth >= MAX_DEPTH {
             let message = format!("nesting is deeper than {MAX_DEPTH} levels");
@@ -299,13 +313,16 @@ impl<'src> Parser<'src> {
     /// Parses `open element, element, ... close`, with an optional trailing
     /// comma. Newlines between elements are ignored (DECISIONS D-21).
     ///
-    /// A bad element is dropped and the list continues, so several mistakes in
-    /// one list are all reported.
+    /// After a bad element the list continues, so several mistakes in one list
+    /// are all reported. `placeholder` makes a stand-in for a bad element, or
+    /// `None` to leave it out. A stand-in keeps the number of elements right,
+    /// so that `Map[1, Int]` is not later reported as missing an argument.
     fn comma_list<T>(
         &mut self,
         open: TokenKind,
         close: TokenKind,
         mut element: impl FnMut(&mut Self) -> PResult<T>,
+        placeholder: impl Fn(Span) -> Option<T>,
     ) -> PResult<Vec<T>> {
         let opener = self.expect(open)?;
         let mut elements = Vec::new();
@@ -319,6 +336,7 @@ impl<'src> Parser<'src> {
             }
 
             let before = self.pos;
+            let start = self.peek().span;
             if let Ok(parsed) = element(self) {
                 elements.push(parsed);
                 self.skip_newlines();
@@ -329,6 +347,8 @@ impl<'src> Parser<'src> {
                     return Err(self.unclosed(opener));
                 }
                 self.expected(&format!("`,` or {}", close.describe()));
+            } else {
+                elements.extend(placeholder(start));
             }
             self.recover_in_list(close);
             // Progress: recovery may have stopped right where it started.
@@ -336,6 +356,37 @@ impl<'src> Parser<'src> {
                 self.bump();
             }
         }
+    }
+
+    /// Like `comma_list`, but an empty list is an error.
+    fn non_empty_list<T>(
+        &mut self,
+        open: TokenKind,
+        close: TokenKind,
+        what: &str,
+        element: impl FnMut(&mut Self) -> PResult<T>,
+        placeholder: impl Fn(Span) -> Option<T>,
+    ) -> PResult<Vec<T>> {
+        let start = self.peek().span.start;
+        let errors_before = self.last_error_pos;
+        let elements = self.comma_list(open, close, element, placeholder)?;
+        // If an element was bad, the list only looks empty.
+        if elements.is_empty() && self.last_error_pos == errors_before {
+            let span = self.span_since(start);
+            self.report(
+                Diagnostic::error(
+                    codes::UNEXPECTED_TOKEN,
+                    format!(
+                        "expected {what} between {} and {}",
+                        open.describe(),
+                        close.describe()
+                    ),
+                    span,
+                )
+                .with_primary_label("this is empty"),
+            );
+        }
+        Ok(elements)
     }
 
     fn unclosed(&mut self, opener: Token) -> Reported {

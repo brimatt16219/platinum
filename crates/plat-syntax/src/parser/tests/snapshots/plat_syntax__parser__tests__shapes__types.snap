@@ -1,0 +1,20 @@
+---
+source: crates/plat-syntax/src/parser/tests/shapes.rs
+expression: "table(&[\"Int\", \"List[T]\", \"Map[String, List[Int]]\",\n\"Result[User, NotFound | Timeout(after: Int)]\", \"A | B | C(Int, Float)\", \"()\",\n\"(Int, String,)\", \"{ cents: Int, open?: Bool }\", \"fn() -> Int\",\n\"fn(A, B) -> C needs Net, Clock\", \"fn(A) -> fn(B) -> C\",\n\"block(Int) -> Result[T, E]\", \"List[\\n  Int\\n]\",\n\"fn(Int) -> Int needs Net, b: Int\",], ty)"
+---
+Int                                      Int
+List[T]                                  List[T]
+Map[String, List[Int]]                   Map[String List[Int]]
+Result[User, NotFound | Timeout(after: Int)] Result[User (or NotFound Timeout(after:Int))]
+A | B | C(Int, Float)                    (or A B C(Int Float))
+()                                       ()
+(Int, String,)                           (tuple Int String)
+{ cents: Int, open?: Bool }              {cents:Int open?:Bool}
+fn() -> Int                              (fn [] Int needs[])
+fn(A, B) -> C needs Net, Clock           (fn [A B] C needs[Net Clock])
+fn(A) -> fn(B) -> C                      (fn [A] (fn [B] C needs[]) needs[])
+block(Int) -> Result[T, E]               (block [Int] Result[T E])
+List[
+ Int
+]                            List[Int]
+fn(Int) -> Int needs Net, b: Int         (fn [Int] Int needs[Net])   rest: ", b: Int"

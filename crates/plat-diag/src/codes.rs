@@ -157,6 +157,8 @@ pub const UNCLOSED_DELIMITER: Code = Code(101);
 pub const UNMATCHED_DELIMITER: Code = Code(102);
 pub const NESTING_TOO_DEEP: Code = Code(103);
 pub const EXPECTED_ITEM: Code = Code(104);
+pub const NUMBER_OUT_OF_RANGE: Code = Code(105);
+pub const INTERPOLATION_NOT_ALLOWED: Code = Code(106);
 
 /// All known codes, in ascending order.
 pub static REGISTRY: &[CodeInfo] = &[
@@ -416,6 +418,45 @@ Fix:
     fn main() needs Console {
       puts("hello")
     }"#,
+    },
+    CodeInfo {
+        code: NUMBER_OUT_OF_RANGE,
+        title: "number literal cannot be represented",
+        explanation: r#"A number literal has a value its type cannot hold.
+
+An `Int` is unbounded, so this only concerns `Decimal` and `Float`. A `Decimal`
+holds about 28 digits. Rounding a longer literal would silently break the
+promise that a `Decimal` is exact, so it is an error. A `Float` literal that is
+too large would become infinity, and one too small would become zero.
+
+Example:
+
+    let rate = 0.00000000000000000000000000001   // error: 29 decimal places
+    let huge = 1e999f                            // error: larger than any Float
+
+Fix, use fewer digits, or an `Int` in a smaller unit."#,
+    },
+    CodeInfo {
+        code: INTERPOLATION_NOT_ALLOWED,
+        title: "interpolation not allowed here",
+        explanation: r#"A string with `#{...}` appears where its value must be known when the program
+is compiled, such as in a pattern.
+
+Example:
+
+    match name {
+      "user #{id}" => found(),     // error: the value of `id` varies
+      _ => missing(),
+    }
+
+Fix, compare in a guard:
+
+    match name {
+      n if n == "user #{id}" => found(),
+      _ => missing(),
+    }
+
+To match the characters `#{` themselves, escape the hash: "\#{id}"."#,
     },
 ];
 
