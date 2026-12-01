@@ -61,7 +61,7 @@ Number literal rules (DECISIONS D-22):
 - A `Decimal` or `Float` literal that its type cannot hold is an error (`PT0105`, DECISIONS D-30). It is never rounded to fit a `Decimal`, and never becomes infinity or zero. Ordinary IEEE rounding of a `Float` is fine.
 - A `.` starts a fractional part only when a digit follows it, so `1..5` and `1.max(2)` keep their `.`. Directly after a `.` token no fraction is read, so tuple access `pair.0.1` means `(pair.0).1`.
 
-String escapes: `\n \t \r \\ \" \# \u{1F600}`. Interpolation `#{expr}` requires `expr` to implement `Show`. A `Float` is shown as the shortest text that reads back as the same value, always with a decimal point or exponent: `1.0`, not `1` (DECISIONS D-28).
+String escapes: `\n \t \r \\ \" \# \u{1F600}`. Interpolation `#{expr}` requires `expr` to implement `Show`. A `Float` is shown as the shortest text that reads back as the same value, always with a decimal point or exponent: `1.0`, not `1` (DECISIONS D-28). A `String` is shown as its text and a number without a suffix, but anything inside a list, tuple, record, or variant appears in Platinum syntax: `["a", "b"]`, `[1.0f]` (DECISIONS D-35).
 
 String literal rules (DECISIONS D-23):
 

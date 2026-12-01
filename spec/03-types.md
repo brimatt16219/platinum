@@ -32,6 +32,7 @@ Why: signatures are documentation for both humans and agents, give much better e
 - Fixed-width arithmetic must not overflow. Under verification, each fixed-width operation generates an overflow obligation; if it cannot be proven, the program is rejected unless the function opts into runtime checks (see `05-verification.md`). Wrapping arithmetic is explicit: `a.wrapping_add(b)`.
 - `Decimal` division requires a rounding mode when the result is inexact: `a.div(b, scale: 2, round: HalfEven)`. The `/` operator on `Decimal` is only allowed when the compiler can prove exactness or when the divisor is an integer literal power of ten; otherwise diagnostic `PT1210` with a fix plan inserting `.div(...)`.
 - `Float` comparisons with `==` produce a warning (`PT1220`).
+- Only values of the same type can be compared, and functions not at all. Lists and tuples are ordered by their first difference; records and variants only with `derive(Ord)` (DECISIONS D-35).
 - `Int` and sized-int `/` truncate toward zero; `%` takes the sign of the dividend. Division and `%` by a value not provably non-zero create a verification obligation (`divisor != 0`); under `--unproven=runtime` it becomes a panic check. `Int.div_floor` and `Int.modulo` give floor semantics.
 
 ## User-defined types

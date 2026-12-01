@@ -220,7 +220,7 @@ Format: each decision lists the choice, the alternatives considered, and why. St
 **Why:** 1 keeps the author's sense of what belongs together, and still leaves one style for agents to produce. 7 means a formatter bug can be annoying but not harmful.
 
 ## D-35: Runtime values in the interpreter
-**Status:** proposed (M1 step 9).
+**Status:** accepted (2026-11-30, proposed in M1 step 9).
 **Choice:**
 1. Names in the AST are shared strings, and functions, lambdas, and trailing blocks are behind an `Rc`, so that values can hold their own code. Amends D-25 in those places only.
 2. Comparing values of different types is an error while running (there are no implicit conversions), and so is comparing functions. The type checker takes this over in M2. Lists and tuples are ordered by their first difference. Records and variants have no order until `derive(Ord)` exists.

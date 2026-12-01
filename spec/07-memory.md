@@ -13,6 +13,7 @@ var total = 0
 for i in invoices { total += i.amount.cents }
 ```
 
+- A name may be declared again in the same scope, as in `let x = f(x)`. The new variable hides the old one (DECISIONS D-35).
 - `var` bindings can be reassigned. They are local: closures capture a `var` **by value** at creation time (lint `PT1501` warns if a closure captures a `var` that is later modified). Trailing blocks, being second-class, can read and assign the caller's `var`s directly, which is what makes `each { |x| total += x }` work.
 - Fields of a `var` record can be assigned: `acct.balance -= 10` means `acct = Account { ..acct, balance: acct.balance - 10 }`.
 - `xs[i] = v` on a `var` list means `xs = xs.set(i, v)`.
